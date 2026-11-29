@@ -835,7 +835,7 @@ def _idx_ret(n):
 IDX_R21, IDX_R126 = _idx_ret(21), _idx_ret(126)
 def group_metrics(name, mem, k0=5.5, kmin=5, tm_only=False):
     allm = [by[s] for s in dict.fromkeys(mem) if s in by]
-    ms = [m for m in allm if liq(m) and (not tm_only or m.get("tm", 1) == 1)]       # sectors: only liquid Nifty Total Market members, like the reference
+    ms = [m for m in allm if liq(m) and (not tm_only or m.get("tm", 1) == 1)]       # every liquid stock counts (checked against the reference's 27 Nov export: its sector counts match this, not the 750-stock Total Market list)
     if len(ms) < kmin: return None
     n = len(ms); med = float(np.median([m["rs"] for m in ms]))
     a50 = 100 * np.mean([m.get("a50") == 1 for m in ms]); a200 = 100 * np.mean([m.get("a200") == 1 for m in ms])
@@ -936,7 +936,7 @@ if "Nifty Services Sector" in idx_sec:        # the reference lists Services Sec
 print("idx totals now:", len(idx_sec), "sector groups,", len(idx_thm), "thematic groups")
 sec_all = {**sec_groups, **{k: v for k, v in idx_sec.items() if k not in sec_groups}}
 thm_all = {**groups, **{k: v for k, v in idx_thm.items() if k not in groups}}
-sector_rot = rank_all([group_metrics(k, v, tm_only=True, kmin=3) for k, v in sec_all.items()], "S")
+sector_rot = rank_all([group_metrics(k, v, kmin=3) for k, v in sec_all.items()], "S")
 theme_rot = rank_all([group_metrics(k, v) for k, v in thm_all.items()], "T")
 for _i in sector_rot:
     if _i["name"] in idx_sec: _i["idx"] = 1
@@ -948,7 +948,7 @@ if os.path.exists("industries.csv"):      # NSE industry of each stock (copied f
         for r_ in pd.read_csv("industries.csv", comment="#").fillna("").to_dict("records"):
             if str(r_["symbol"]).strip() and str(r_["industry"]).strip(): ind_groups.setdefault(str(r_["industry"]).strip(), []).append(str(r_["symbol"]).strip().upper())
     except Exception as e: print("industries.csv skipped:", e)
-ind_rot = rank_all([group_metrics(k, v, kmin=3, tm_only=True) for k, v in ind_groups.items()], "I") if ind_groups else []
+ind_rot = rank_all([group_metrics(k, v, kmin=3) for k, v in ind_groups.items()], "I") if ind_groups else []
 print("rotation:", len(sector_rot), "sectors,", len(theme_rot), "themes,", len(ind_rot), "industries")
 
 # "Where money is moving": rank of every sector/theme 1 day, 1 week, 3 weeks and 6 weeks ago, rebuilt from the price history
@@ -970,7 +970,7 @@ try:
     for lab, k in MOVE_K.items():
         MOVE_SINCE[lab] = C.index[-1 - k].strftime("%Y-%m-%d")
         for items, grp in ((sector_rot, sec_all), (theme_rot, thm_all), (ind_rot, ind_groups)):
-            rk = _rank_then(grp, k, 3 if (grp is ind_groups or grp is sec_all) else 5, tm_only=(grp is sec_all or grp is ind_groups))
+            rk = _rank_then(grp, k, 3 if (grp is ind_groups or grp is sec_all) else 5, tm_only=False)
             for i in items: i.setdefault("pr", {})[lab] = rk.get(i["name"])
     for items in (sector_rot, theme_rot, ind_rot):
         for i in items:
