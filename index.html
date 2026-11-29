@@ -3552,7 +3552,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 63</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 64</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
@@ -3930,9 +3930,9 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
  #groupPerf .gp-v{text-align:right;font-weight:700}#groupPerf .up{color:#3aa06b}#groupPerf .dn{color:#d9605c}#groupPerf .gp-more{display:block;width:100%;border:0;background:transparent;color:var(--muted,#8a9089);font-size:11px;padding:8px 0;margin:4px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}`;
  function med(a){a=a.filter(x=>Number.isFinite(x)).sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[(n-1)>>1]:(a[n/2-1]+a[n/2])/2):null}
  function groups(){const S=window.__mlSectors,L=window.stocks;if(!S||!L)return[];
-  const by=new Map(L.map(s=>[s.symbol,s]));
+  const by=new Map(L.map(s=>[s.symbol,s]));const U=s=>{try{return typeof inSelectedUniverse==='function'?inSelectedUniverse(s):true}catch(e){return true}};
   const src=st.t==='Sectors'?(S.sectors||[]).filter(i=>!i.idx):st.t==='Industries'?(S.industries||[]):(S.themes||[]).filter(i=>!i.idx);
-  return src.map(g=>{const m=(g.members||[]).map(x=>by.get(x)).filter(s=>s&&(s.turnover==null||s.turnover>=10));if(m.length<3)return null;
+  return src.map(g=>{const m=(g.members||[]).map(x=>by.get(x)).filter(s=>s&&(s.turnover==null||s.turnover>=10)&&U(s));if(m.length<3)return null;
    return{name:g.name,n:m.length,d:med(m.map(s=>s.chg0!=null?s.chg0:s.change)),w:med(m.map(s=>s.ret1w)),m:med(m.map(s=>s.r1))}}).filter(Boolean)}
  const pc=v=>(v>0?'+':'')+v.toFixed(1)+'%';
  function col(G,key,title){const V=G.filter(g=>g[key]!=null).sort((a,b)=>b[key]-a[key]),pos=V.filter(g=>g[key]>=0),neg=V.filter(g=>g[key]<0),top=pos.slice(0,10),bot=neg.slice(-10).reverse().reverse(),hid=V.length-top.length-bot.length,id=st.t+key,ex=st.more[id];
@@ -3947,11 +3947,11 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
     if(e.target.closest('[data-gpdl]')){const G=groups(),csv='group,liquid stocks,1D %,1W %,1M %\n'+G.map(g=>[`"${g.name.replace(/"/g,'""')}"`,g.n,...[g.d,g.w,g.m].map(v=>v==null?'':v.toFixed(2))].join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='group-performance-'+st.t.toLowerCase()+'.csv';a.click()}})}
   const G=groups(),best=k=>G.filter(g=>g[k]!=null).sort((a,b)=>b[k]-a[k])[0];
   const ld=best('d'),lw=best('w'),lm=best('m');
-  box.innerHTML=`<style>${css}</style><div class="gp-top"><h3>Group performance</h3><span class="meta">median of liquid stocks · as of ${E(S.asOf||'')}</span></div>
+  box.innerHTML=`<style>${css}</style><div class="gp-top"><h3>Group performance</h3><span class="meta">median of liquid stocks · ${E(typeof selectedUniverse==='string'?selectedUniverse:'All NSE stocks')} · as of ${E(S.asOf||'')}</span></div>
   <div class="gp-top" style="margin-top:8px"><div class="gp-tabs">${['Sectors','Industries','Themes'].map(t=>`<button class="${st.t===t?'on':''}" data-gptab="${t}">${t}</button>`).join('')}</div><span class="meta">${G.length} groups</span><span style="flex:1"></span><button class="smallbtn" data-gpdl="1">↓ Download</button></div>
   ${ld&&lw&&lm?`<div class="gp-lead">▲ <b>${E(ld.name)}</b> <span class="meta">${ld.n}</span> leads the day · <b>${E(lw.name)}</b> week · <b>${E(lm.name)}</b> month <span style="float:right;white-space:nowrap">${pc(ld.d)} · ${pc(lw.w)} · ${pc(lm.m)}</span></div>`:''}
   <div class="gp-cols">${col(G,'d','1 DAY')}${col(G,'w','1 WEEK')}${col(G,'m','1 MONTH')}</div>`}
- window.mlRenderGroupPerf=render;
+ window.mlRenderGroupPerf=render;try{const u=document.getElementById('workspaceUniverse');if(u&&!u.__gp){u.__gp=1;u.addEventListener('change',()=>setTimeout(()=>{try{render()}catch(e){}},80))}}catch(e){}
  let tries=0;const iv=setInterval(()=>{if(typeof window.mlRenderMoney==='function'&&!window.mlRenderMoney.__gp){const o=window.mlRenderMoney;const w=function(){const r=o.apply(this,arguments);try{render()}catch(e){}return r};w.__gp=1;window.mlRenderMoney=w;try{render()}catch(e){}clearInterval(iv)}else if(++tries>100)clearInterval(iv)},200);
 })();
 </script>
