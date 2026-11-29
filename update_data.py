@@ -550,6 +550,74 @@ def _levels_by_bar(d, rule):
     lv = pd.DataFrame({"P": P, "TC": np.maximum(tc, bc), "BC": np.minimum(tc, bc), "R1": 2 * P - g.L, "R2": P + (g.H - g.L)}).shift(1)
     return lv.reindex(key).set_axis(d.index)
 
+def swing_fields(df):
+    """Three swing set-ups (screens copied from the reference): 10 EMA box breakout (xb*), 20 EMA base (eb*), bottom base breakout (bb*). Keys are only set when a stock qualifies."""
+    f = {}
+    try:
+        d = df[["Open", "High", "Low", "Close"]].dropna(); n = len(d)
+        if n < 130: return f
+        H, L, C = (d[k].values.astype(float) for k in ("High", "Low", "Close"))
+        ser = d["Close"].astype(float)
+        e10, e20, e21, e50 = (ser.ewm(span=k, adjust=False).mean().values for k in (10, 20, 21, 50))
+        # 1) 10 EMA box: EMA10>21>50 and >=10% up in the 30 sessions before; 4-15 sessions with every close >= the 10 EMA in a box <=10% deep; breakout = close above the box high in the last 3 sessions
+        hit = None
+        for case in (-1, 0, 1, 2):
+            e = n - 1 if case < 0 else n - 2 - case
+            for ln in range(15, 3, -1):
+                st = e - ln + 1
+                if st - 31 < 0: continue
+                if np.any(C[st:e + 1] < e10[st:e + 1] - 1e-9): continue
+                top, low = float(H[st:e + 1].max()), float(L[st:e + 1].min()); dep = (top - low) / top * 100
+                if dep > 10: continue
+                pre = st - 1
+                if not (e10[pre] > e21[pre] > e50[pre]) or C[pre] / L[st - 31:st].min() - 1 < 0.10: continue
+                if case >= 0:
+                    b = e + 1
+                    if not (C[b] > top) or np.any(C[b:] < e10[b:] - 1e-9): continue
+                hit = (case, ln, dep, top, low); break
+            if hit: break
+        if hit:
+            f["xb"] = 1 if hit[0] < 0 else 2; f["xbn"] = hit[1]; f["xbh"] = round(hit[2], 1); f["xbt"] = round(hit[3], 2); f["xbl"] = round(hit[4], 2)
+            if hit[0] >= 0: f["xbd"] = hit[0]
+        # 2) 20 EMA base: leader (EMA10>20>50, >=30% up in ~4 months into the pivot), base 5-30 sessions after the pivot <=30% deep, low at/under the 20 EMA, no close under the 50 EMA, coil = last 3-10 sessions within 6%
+        hit = None
+        for case in (-1, 0, 1, 2):
+            e = n - 1 if case < 0 else n - 2 - case
+            if e - 31 < 0: continue
+            kk = None
+            for k in range(10, 2, -1):
+                cs = e - k + 1; hh = float(H[cs:e + 1].max())
+                if (hh - float(L[cs:e + 1].min())) / hh * 100 <= 6: kk = k; break
+            if kk is None: continue
+            coil = float(H[e - kk + 1:e + 1].max())
+            w0 = max(0, e - 30); p = w0 + int(np.argmax(H[w0:e + 1]))
+            if not (5 <= e - p <= 30) or p < 20: continue
+            if not (e10[p] > e20[p] > e50[p]) or H[p] / L[max(0, p - 84):p].min() - 1 < 0.30: continue
+            sg = slice(p + 1, e + 1); dep = (float(H[p]) - float(L[sg].min())) / float(H[p]) * 100
+            if dep > 30 or not np.any(L[sg] <= e20[sg]) or np.any(C[sg] < e50[sg]): continue
+            if case >= 0:
+                b = e + 1
+                if not (C[b] > coil) or np.any(C[b:] < e50[b:]): continue
+            hit = (case, kk, coil, float(H[p]), dep); break
+        if hit:
+            f["eb"] = 1 if hit[0] < 0 else 2; f["ebn"] = hit[1]; f["ebc"] = round(hit[2], 2); f["ebp"] = round(hit[3], 2); f["ebh"] = round(hit[4], 1)
+            if hit[0] >= 0: f["ebd"] = hit[0]
+        # 3) Bottom base: 80-session base 12-35% deep after a fall (high before the low); close above the base top in the last 15 sessions, or within 5% under it
+        hit = None
+        for b in range(n - 15, n + 1):
+            if b - 80 < 0: continue
+            top = float(H[b - 80:b].max()); low = float(L[b - 80:b].min()); dep = (top - low) / top * 100
+            if not (12 <= dep <= 35) or int(np.argmax(H[b - 80:b])) >= int(np.argmin(L[b - 80:b])): continue
+            ri = (b - 1) - (b - 80 + int(np.argmin(L[b - 80:b])))
+            if b < n and C[b] > top: hit = (1, n - 1 - b, top, low, dep, ri); break
+            if b == n and 0.95 * top <= C[-1] <= top: hit = (2, None, top, low, dep, ri)
+        if hit:
+            f["bb"] = hit[0]; f["bbt"] = round(hit[2], 2); f["bbl"] = round(hit[3], 2); f["bbh"] = round(hit[4], 1); f["bbr"] = int(hit[5])
+            if hit[1] is not None: f["bbd"] = hit[1]
+    except Exception:
+        pass
+    return f
+
 def entry_fields(df, f):
     """Four long-only CPR entries on real daily candles for Weekly (swing) and Monthly (positional) CPR.
     Evaluated on the latest COMPLETED daily bar t. Filters (all four): EMA9>EMA20>EMA50, RSI(14)>60, daily DRVOL(20)>=150%.
@@ -688,7 +756,7 @@ for s, df in frames.items():
     if BAND.get(s): f["pb"] = BAND[s]
     f.update(pattern_fields(o, h, l, c, v)); f.update(flag_cup_my(h, l, c))
     f["tw"] = weekly_tight(df.Close)
-    f.update(cpr_fields(df)); f.update(entry_fields(df, f))
+    f.update(cpr_fields(df)); f.update(entry_fields(df, f)); f.update(swing_fields(df))
     # trend-template pieces that do not depend on RS
     lo52, hi52 = float(np.min(l[-252:])), float(np.max(h[-252:])); ma50 = sma(c, 50)
     _ttc = [price > ma150 and price > ma200, ma150 > ma200, ma200 > ma200_prev, ma50 > ma150 and ma50 > ma200,
