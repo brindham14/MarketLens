@@ -3552,7 +3552,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 62</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 63</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
@@ -3953,6 +3953,51 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
   <div class="gp-cols">${col(G,'d','1 DAY')}${col(G,'w','1 WEEK')}${col(G,'m','1 MONTH')}</div>`}
  window.mlRenderGroupPerf=render;
  let tries=0;const iv=setInterval(()=>{if(typeof window.mlRenderMoney==='function'&&!window.mlRenderMoney.__gp){const o=window.mlRenderMoney;const w=function(){const r=o.apply(this,arguments);try{render()}catch(e){}return r};w.__gp=1;window.mlRenderMoney=w;try{render()}catch(e){}clearInterval(iv)}else if(++tries>100)clearInterval(iv)},200);
+})();
+</script>
+
+<script id="mlWinners">
+/* Tools > Historical Winners: stocks whose best low-to-later-high run-up in a calendar year reached 100%+ (data/winners.json from update_data.py). */
+(function(){
+ const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+ const st={yr:null,th:100,q:'',lim:60,data:null,state:'idle'};
+ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const dt=d=>{const p=String(d||'').split('-');return p.length<3?'':(+p[2])+' '+MON[+p[1]-1]};
+ const css=`#hwWrap .hw-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}#hwWrap select,#hwWrap input{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:var(--panel);color:var(--ink);font-size:12px;max-width:100%}
+ #hwWrap .hw-chip{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:5px 11px;font-size:12px;cursor:pointer}#hwWrap .hw-chip.on{background:#204b38;color:#fff;border-color:#204b38}
+ #hwWrap .hw-tbl{width:100%;border-collapse:collapse;font-size:12px}#hwWrap .hw-tbl th{position:sticky;top:0;background:var(--panel);text-align:right;font-weight:600;color:var(--muted);padding:7px 8px;border-bottom:1px solid var(--line);font-size:11px}#hwWrap .hw-tbl th:first-child,#hwWrap .hw-tbl td:first-child{text-align:left}
+ #hwWrap .hw-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}#hwWrap .hw-tbl tr[data-s]{cursor:pointer}#hwWrap .hw-tbl tr[data-s]:hover{background:#2a7a5214}
+ #hwWrap .up{color:#3aa06b;font-weight:700}#hwWrap .dn{color:#d9605c}#hwWrap .hw-ipo{font-size:9px;border:1px solid var(--line);border-radius:4px;padding:0 3px;margin-left:4px;color:var(--muted)}#hwWrap .hw-scroll{overflow-x:auto}#hwWrap .hw-note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:10px}
+ #toolsSwitch{display:flex;gap:6px;margin-bottom:10px}#toolsSwitch button{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:7px 12px;font-size:12px;cursor:pointer}#toolsSwitch button.on{background:#204b38;color:#fff;border-color:#204b38}`;
+ function years(){return st.data?Object.keys(st.data.years).filter(y=>(st.data.years[y]||[]).length).sort().reverse():[]}
+ function render(){const box=document.getElementById('hwWrap');if(!box)return;
+  if(st.state==='loading'){box.innerHTML='<p class="meta">Loading winners…</p>';return}
+  if(st.state==='missing'){box.innerHTML='<h2 class="sectiontitle" style="margin:0 0 4px">Historical Winners</h2><p class="meta">data/winners.json is not published yet. Run "Update stock data" once (market closed) and reopen this page.</p>';return}
+  const Y=years();if(!st.yr||!Y.includes(st.yr))st.yr=Y[0];
+  const all=(st.data.years[st.yr]||[]),q=st.q.trim().toLowerCase();
+  const L=all.filter(x=>x.mx>=st.th&&(!q||x.s.toLowerCase().includes(q)||(x.n||'').toLowerCase().includes(q)||(x.sec||'').toLowerCase().includes(q)));
+  const shown=L.slice(0,st.lim);
+  box.innerHTML=`<style>${css}</style><div class="pf-top"><div><h2 class="sectiontitle" style="margin:0 0 4px">Historical Winners</h2><div class="meta">Stocks that rose ${st.th}%+ from a low to a later high in the year · data to ${E(st.data.asOf||'')}</div></div><span class="meta">${L.length} winners</span></div>
+  <div class="hw-bar"><select id="hwYear">${Y.map(y=>`<option ${y===st.yr?'selected':''}>${y}</option>`).join('')}</select>${[100,200,300].map(t=>`<button class="hw-chip ${st.th===t?'on':''}" data-hwth="${t}">${t}%+</button>`).join('')}<input id="hwQ" placeholder="Search stock or sector" value="${E(st.q)}"></div>
+  <div class="hw-scroll"><table class="hw-tbl"><thead><tr><th>Stock</th><th>Max potential return</th><th>Return in ${E(st.yr)}</th><th>Buying-volume days</th><th>Low → high</th><th>Sector</th></tr></thead><tbody>${shown.map(x=>`<tr data-s="${E(x.s)}"><td>${E(x.s)}${x.ipo?'<span class="hw-ipo">IPO</span>':''}</td><td class="up">${x.mx}%</td><td class="${x.yr==null?'':x.yr>=0?'up':'dn'}">${x.yr==null?'–':(x.yr>0?'+':'')+x.yr+'%'}</td><td>${x.bv}</td><td>${dt(x.lod)} → ${dt(x.hid)}</td><td style="text-align:left;max-width:170px;overflow:hidden;text-overflow:ellipsis">${E(x.sec)}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center">No stocks</td></tr>'}</tbody></table></div>
+  ${L.length>shown.length?`<button class="hw-chip" id="hwMore" style="margin-top:10px">Show ${Math.min(60,L.length-shown.length)} more of ${L.length-shown.length}</button>`:''}
+  <p class="hw-note">Max potential return = the biggest rise from a low to a later high inside the calendar year (not what a trader would actually have made). Return in year = last close vs the previous year's last close ("–" for stocks listed that year). Buying-volume days = days the stock closed up on volume above its 50-day average. Stocks trading under ₹1 crore a day are left out. Past winners are for study, not a buy list.</p>`;
+  const y=box.querySelector('#hwYear');if(y)y.onchange=()=>{st.yr=y.value;st.lim=60;render()};
+  box.querySelectorAll('[data-hwth]').forEach(b=>b.onclick=()=>{st.th=+b.dataset.hwth;st.lim=60;render()});
+  const qi=box.querySelector('#hwQ');if(qi)qi.oninput=()=>{st.q=qi.value;st.lim=60;const p=qi.selectionStart;render();const n=document.getElementById('hwQ');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}};
+  const mo=box.querySelector('#hwMore');if(mo)mo.onclick=()=>{st.lim+=60;render()};
+  box.querySelectorAll('tr[data-s]').forEach(r=>r.onclick=()=>{const sym=r.dataset.s;try{selected=sym;renderAll()}catch(e){}document.querySelector('[data-tab="workspace"]')?.click()});
+ }
+ function load(){if(st.state!=='idle')return;st.state='loading';render();
+  fetch('data/winners.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{st.data=j;st.state='ok';render()}).catch(()=>{st.state='missing';render()})}
+ function init(){const page=document.getElementById('toolsPage');if(!page||document.getElementById('toolsSwitch'))return;
+  const kids=[...page.children].filter(c=>c.tagName!=='STYLE');
+  const pf=document.createElement('div');pf.id='pfWrap';kids.forEach(k=>pf.appendChild(k));
+  const sw=document.createElement('div');sw.id='toolsSwitch';sw.innerHTML='<style>'+css+'</style><button class="on" data-tsw="pf">Pattern Finder</button><button data-tsw="hw">Historical Winners</button>';
+  const hw=document.createElement('div');hw.id='hwWrap';hw.style.display='none';
+  page.appendChild(sw);page.appendChild(pf);page.appendChild(hw);
+  sw.onclick=e=>{const b=e.target.closest('[data-tsw]');if(!b)return;const w=b.dataset.tsw;sw.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));pf.style.display=w==='pf'?'':'none';hw.style.display=w==='hw'?'':'none';if(w==='hw')load()}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 

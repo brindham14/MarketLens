@@ -499,6 +499,9 @@ def cpr_fields(df, today=None):
             f[tag + "r1"] = round(float(a["R1"]), 2); f[tag + "s1"] = round(float(a["S1"]), 2); f[tag + "p"] = round(float(a["P"]), 2)
             f[tag + "nar"] = int((a["R1"] - a["S1"]) < (b["R1"] - b["S1"]) and a["P"] > b["P"])
             f[tag + "brk"] = int(c > a["R1"])
+            if run is None and len(g) >= 3:   # period just ended (weekend / month end): its levels are for NEXT period, so judge the breakout against the period that just closed
+                pp = _piv(*g.iloc[-3][["High", "Low", "Close"]])
+                f[tag + "bkp"] = int(b["R1"] < pp["R1"] and b["S1"] > pp["S1"] and c > b["R1"])
             gl = g.iloc[-1]; cmx = _cm(gl["High"], gl["Low"], gl["Close"]); f[tag + "cm"] = cmx; f[tag + "l"] = round(float(gl["Low"]), 2)
             a2 = dict(a); a2["_cs3"], a2["_cm3"] = cmx[1], cmx[2]
             f[tag + "in"], f[tag + "out"], f[tag + "ci"], _ = _ctype(a2, b, float(gl["High"]), float(gl["Low"]))
@@ -521,10 +524,10 @@ def cpr_fields(df, today=None):
             else:
                 f["cYN"] = int(a["R1"] < b["R1"] and a["S1"] > b["S1"])                  # yearly narrow range = inside the previous year
         if wn_rng is not None and mn_rng is not None: f["cAN"] = int(wn_rng and mn_rng)
-        f["cWR"] = int(f.get("cWN") == 1 and f.get("wbrk") == 1)
-        f["cMR"] = int(f.get("cMN") == 1 and f.get("mbrk") == 1)
+        f["cWR"] = int((f.get("cWN") == 1 and f.get("wbrk") == 1) or f.get("wbkp") == 1)
+        f["cMR"] = int((f.get("cMN") == 1 and f.get("mbrk") == 1) or f.get("mbkp") == 1)
         f["cWMR"] = int(f["cWR"] and f["cMR"])
-        f["cYR"] = int(f.get("cYN") == 1 and f.get("ybrk") == 1)                        # yearly narrow, then close above the yearly R1
+        f["cYR"] = int((f.get("cYN") == 1 and f.get("ybrk") == 1) or f.get("ybkp") == 1)                        # yearly narrow, then close above the yearly R1
         f["cALL"] = int(all(f.get(k) == 1 for k in ("cDN", "cWN", "cMN", "cYN")))       # narrow on Daily, Weekly, Monthly and Yearly together
         # Pattern breakout: bullish candle that closes above the last 3 closes and opens, volume above its 20-day average, close above the 20 SMA
         if n > 25:
@@ -1287,6 +1290,39 @@ try:
 except Exception as _e:
     print("market regime skipped:", _e)
 print("market regime:", _mkt["src"] if _mkt else "NOT AVAILABLE -> site will show Avoid New Buy")
+# ---- Historical Winners: per calendar year, stocks whose best low-to-later-high run-up reached 100%+ (Tools > Historical Winners)
+try:
+    _sec = {r["symbol"]: r.get("sector", "") for r in rows}
+    _yrs = sorted({d.year for df in frames.values() for d in (df.index[0], df.index[-1])})[-5:]
+    _win = {}
+    for _y in range(max(2020, _yrs[-1] - 4), _yrs[-1] + 1):
+        _lst = []
+        for _s, _df in frames.items():
+            try:
+                _a = _df[_df.index.year == _y]
+                if len(_a) < 20: continue
+                _hi, _lo, _cl, _vo = (_a[k].values.astype(float) for k in ("High", "Low", "Close", "Volume"))
+                if np.isnan(_hi).any() or np.isnan(_lo).any() or float(np.nanmean(_cl * np.nan_to_num(_vo))) < 1e7: continue   # skip stocks trading under Rs 1 crore a day
+                _cm = np.minimum.accumulate(_lo); _ru = _hi / _cm - 1; _k = int(np.argmax(_ru)); _mx = float(_ru[_k])
+                if _mx < 1.0: continue
+                _l = int(np.argmin(_lo[:_k + 1]))
+                _prev = _df[_df.index.year < _y]
+                _ipo = int(len(_prev) < 5)
+                _base = float(_prev["Close"].iloc[-1]) if not _ipo else None
+                _vs = pd.Series(np.nan_to_num(_df["Volume"].values.astype(float)), index=_df.index)
+                _v50 = _vs.rolling(50, min_periods=20).mean().shift(1)
+                _up = (_df["Close"].diff() > 0) & (_vs > _v50)
+                _bv = int(_up[_df.index.year == _y].sum())
+                _lst.append({"s": _s, "n": (info[_s].name if info.get(_s) is not None and info[_s].name else _s), "sec": _sec.get(_s, ""),
+                             "mx": round(_mx * 100), "yr": None if _base is None else round((float(_cl[-1]) / _base - 1) * 100),
+                             "lod": _a.index[_l].strftime("%Y-%m-%d"), "hid": _a.index[_k].strftime("%Y-%m-%d"),
+                             "lo": round(float(_lo[_l]), 2), "hi": round(float(_hi[_k]), 2), "bv": _bv, "ipo": _ipo})
+            except Exception: continue
+        _lst.sort(key=lambda x: -x["mx"]); _win[str(_y)] = _lst[:400]
+    json.dump({"asOf": asof, "years": _win}, open(f"{OUT}/winners.json", "w"), separators=(",", ":"), allow_nan=False)
+    print("winners:", {k: len(v) for k, v in _win.items()})
+except Exception as _e:
+    print("winners skipped:", _e)
 _last = max(df.index[-1] for df in frames.values())
 json.dump({"asOf": asof, "lastCandle": _last.strftime("%Y-%m-%d"), "generated": dt.datetime.utcnow().isoformat() + "Z",
            "stocksDownloaded": len(frames), "stocksRequested": len(syms), "stocksScored": len(rows),
