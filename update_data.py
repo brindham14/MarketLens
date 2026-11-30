@@ -561,7 +561,7 @@ def swing_fields(df):
         e10, e20, e21, e50 = (ser.ewm(span=k, adjust=False).mean().values for k in (10, 20, 21, 50))
         # 1) 10 EMA box: EMA10>21>50 and >=10% up in the 30 sessions before; 4-15 sessions with every close >= the 10 EMA in a box <=10% deep; breakout = close above the box high in the last 3 sessions
         hit = None
-        for case in (-1, 0, 1, 2):
+        for case in (0, 1, 2, -1):  # breakouts first: a fresh breakout bar must not be absorbed into a longer 'in a box' window
             e = n - 1 if case < 0 else n - 2 - case
             for ln in range(15, 3, -1):
                 st = e - ln + 1
