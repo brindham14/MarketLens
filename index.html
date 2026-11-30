@@ -1790,6 +1790,15 @@ else if(o.t=='f'){
  levels.forEach(r=>{const v=up?hi-diff*r:lo+diff*r,yy=Y(v);if(yy<L.y0||yy>L.y0+L.PH)return;g+=`<line x1="${x1}" x2="${x2}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 3"/><text x="${x2+3}" y="${yy-3}" font-size="9" fill="${c}">${r>1?'Ext ':'Fib '}${(r*100).toFixed(1)}% ${fmtP(v)}</text>`});
  g+=`<circle cx="${px(o.d1)}" cy="${Y(o.p1)}" r="${i===sel?5:3}" fill="${c}"/><circle cx="${px(o.d2)}" cy="${Y(o.p2)}" r="${i===sel?5:3}" fill="${c}"/>`;
 }
+else if(o.t=='hr'){const yy=Y(o.p);g+=`<line x1="${px(o.d)}" x2="${W-PR}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="${w}"/><circle cx="${px(o.d)}" cy="${yy}" r="${i===sel?5:3}" fill="${c}"/><text x="${W-PR-4}" y="${yy-3}" text-anchor="end" font-size="9" fill="${c}">${fmtP(o.p)}</text>`}
+else if(o.q){const G=qGeom(o,px,Y),pl=pp=>pp.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ if(G.fill)g+=`<polygon points="${pl(G.fill)}" fill="${c}" fill-opacity=".1" stroke="none"/>`;
+ G.P.forEach(pp=>{if(pp.length>1)g+=`<polyline points="${pl(pp)}" fill="none" stroke="${c}" stroke-width="${w}"/>`});
+ if(G.mid)g+=`<polyline points="${pl(G.mid)}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 3"/>`;
+ G.Q.forEach(p=>{g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${i===sel?5:3}" fill="${c}"/>`})}
+else if(o.t=='arc'){const pp=arcPts(o,px,Y);g+=`<polyline points="${pp.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}"/><circle cx="${pp[0][0]}" cy="${pp[0][1]}" r="3" fill="${c}"/><circle cx="${pp[24][0]}" cy="${pp[24][1]}" r="3" fill="${c}"/>`}
+else if(o.t=='dp'||o.t=='pr'){const xa=px(o.d1),xb=px(o.d2),ya=Y(o.p1),yb=Y(o.p2),chg=(o.p2/o.p1-1)*100,bars=Math.abs(ix(o.d2)-ix(o.d1)),xl=Math.min(xa,xb),wd=o.t=='pr'?Math.max(Math.abs(xb-xa),70):Math.abs(xb-xa),xm=xl+wd/2,yt=Math.min(ya,yb),lab=(chg>=0?'+':'')+fmtP(o.p2-o.p1)+' ('+chg.toFixed(2)+'%)'+(o.t=='dp'?' · '+bars+' bars':'');
+ g+=`<rect x="${xl}" y="${yt}" width="${wd}" height="${Math.abs(yb-ya)}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="${w}"${o.t=='pr'?' stroke-dasharray="3 3"':''}/>`+(o.t=='pr'?`<line x1="${xm}" x2="${xm}" y1="${ya}" y2="${yb}" stroke="${c}" stroke-width="${w}"/>`:`<line x1="${xa}" x2="${xb}" y1="${ya}" y2="${yb}" stroke="${c}" stroke-width="1" stroke-dasharray="4 3"/>`)+`<text x="${xm}" y="${yt-4}" text-anchor="middle" font-size="11" font-weight="700" fill="${c}" stroke="#fffdf9" stroke-width="2.6" paint-order="stroke">${lab}</text>`}
 else if(o.t=='t')g+=`<text x="${px(o.d)}" y="${Y(o.p)}" font-size="13" font-weight="${i===sel?800:600}" fill="${c}">${String(o.x).replace(/</g,'&lt;')}</text>`});
 g+='</g>';
 if(off>0)g+=`<text x="${W-PR-4}" y="${y0+PH-4}" text-anchor="end" font-size="9" fill="#92958a">to ${D.d[b]} · double-click for latest</text>`;
@@ -1880,29 +1889,38 @@ window.drawChart=drawChart;
 const pt=e=>{const r=svg.getBoundingClientRect(),k=W/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
 const snapP=(x,y)=>{const i=Math.max(0,Math.min(L.n-1,Math.round((x-PL)/L.bw-.5+L.start)));return{d:L.D.d[i],p:L.hi-(y-L.y0)/L.PH*(L.hi-L.lo)}};
 const cur=()=>drw[current().symbol]??=[];
+function qGeom(o,px,Y){const Q=o.q.map(q=>[px(q.d),Y(q.p)]);if(Q.length<3||o.t=='pa')return{P:[Q],Q};const[a,b,c]=Q;
+if(o.t=='pc'){const sl=(b[1]-a[1])/((b[0]-a[0])||1e-9),off=c[1]-(a[1]+sl*(c[0]-a[0])),a2=[a[0],a[1]+off],b2=[b[0],b[1]+off];return{P:[[a,b],[a2,b2]],fill:[a,b,b2,a2],mid:[[a[0],a[1]+off/2],[b[0],b[1]+off/2]],Q}}
+if(o.t=='rr'){const dx=b[0]-a[0],dy=b[1]-a[1],ln=Math.hypot(dx,dy)||1,nx=-dy/ln,ny=dx/ln,off=(c[0]-a[0])*nx+(c[1]-a[1])*ny,C=[b[0]+nx*off,b[1]+ny*off],Dd=[a[0]+nx*off,a[1]+ny*off];return{P:[[a,b,C,Dd,a]],fill:[a,b,C,Dd],Q}}
+const ct=[2*c[0]-(a[0]+b[0])/2,2*c[1]-(a[1]+b[1])/2],pts=[];for(let k=0;k<=24;k++){const t=k/24,u=1-t;pts.push([u*u*a[0]+2*u*t*ct[0]+t*t*b[0],u*u*a[1]+2*u*t*ct[1]+t*t*b[1]])}return{P:[pts],Q}}
+function arcPts(o,px,Y){const x1=px(o.d1),y1=Y(o.p1),x2=px(o.d2),y2=Y(o.p2),r=[];for(let k=0;k<=24;k++){const th=k/24*Math.PI/2;r.push([x1+(x2-x1)*Math.sin(th),y2+(y1-y2)*Math.cos(th)])}return r}
 function hit(x,y){const dr=cur(),px=d=>L.X(L.ix(d)),dist=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-x1-t*dx,y-y1-t*dy)};let best=-1,bd=14;
-dr.forEach((o,i)=>{let d=1e9;if(o.t=='h')d=Math.abs(y-L.Y(o.p));else if(o.t=='l'||o.t=='f')d=dist(px(o.d1),L.Y(o.p1),px(o.d2),L.Y(o.p2));else if(o.t=='t')d=Math.hypot(x-px(o.d)-20,y-L.Y(o.p)+4);else if(o.t=='r'){const x1=Math.min(px(o.d1),px(o.d2)),x2=Math.max(px(o.d1),px(o.d2)),y1=Math.min(L.Y(o.p1),L.Y(o.p2)),y2=Math.max(L.Y(o.p1),L.Y(o.p2));d=x>=x1&&x<=x2&&y>=y1&&y<=y2?0:1e9}if(d<bd){bd=d;best=i}});return best}
-const ptrs=new Map();let gs=null,pinch=null;
+dr.forEach((o,i)=>{let d=1e9;if(o.t=='h')d=Math.abs(y-L.Y(o.p));else if(o.t=='l'||o.t=='f')d=dist(px(o.d1),L.Y(o.p1),px(o.d2),L.Y(o.p2));else if(o.t=='t')d=Math.hypot(x-px(o.d)-20,y-L.Y(o.p)+4);else if(o.t=='hr')d=x>=px(o.d)-8?Math.abs(y-L.Y(o.p)):1e9;else if(o.q){d=1e9;qGeom(o,px,L.Y).P.forEach(pp=>{for(let k=0;k<pp.length-1;k++)d=Math.min(d,dist(pp[k][0],pp[k][1],pp[k+1][0],pp[k+1][1]))})}else if(o.t=='arc'){const pp=arcPts(o,px,L.Y);d=1e9;for(let k=0;k<pp.length-1;k++)d=Math.min(d,dist(pp[k][0],pp[k][1],pp[k+1][0],pp[k+1][1]))}else if(o.t=='r'||o.t=='dp'||o.t=='pr'){const x1=Math.min(px(o.d1),px(o.d2)),x2=Math.max(px(o.d1),px(o.d2)),y1=Math.min(L.Y(o.p1),L.Y(o.p2)),y2=Math.max(L.Y(o.p1),L.Y(o.p2));d=x>=x1&&x<=x2&&y>=y1&&y<=y2?0:1e9}if(d<bd){bd=d;best=i}});return best}
+const ptrs=new Map();let gs=null,pinch=null;const MULTI={pc:3,cv:3,rr:3,pa:99};
 function zoomAt(x,k){const fx=Math.max(0,Math.min(1,(x-PL)/(W-PL-PR))),idx=L.start+fx*span;span=Math.max(20,Math.min(L.n,Math.round(span*k)));off=L.n-(idx-fx*span+span);drawChart()}
 svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
 if(ptrs.size==2){const[p,q]=[...ptrs.values()],r=svg.getBoundingClientRect(),mx=((p[0]+q[0])/2-r.left)*W/r.width,fx=Math.max(0,Math.min(1,(mx-PL)/(W-PL-PR)));pinch={d:Math.hypot(p[0]-q[0],p[1]-q[1]),sp:span,off,fx,idx:L.start+fx*span};gs=null;return}
 const[x,y]=pt(e);tmp=null;
 if(x>W-PR-2&&(!tool||tool==='select')){gs={k:'yz',y:e.clientY,h0:yMan?yMan.hi:L.hi,l0:yMan?yMan.lo:L.lo};return}
 if(tool==='f'){const q=snapP(x,y);if(!window.__mlFibAnchor){window.__mlFibAnchor={d:q.d,p:q.p};gs={k:'fib',q};return}else{const first=window.__mlFibAnchor;cur().push({t:'f',d1:first.d,p1:first.p,d2:q.d,p2:q.p,c:col,extensions:true});window.__mlFibAnchor=null;sel=cur().length-1;tool='select';gs=null;drawPop();drawChart();return}}
-if(tool&&tool!='select'){const q=snapP(x,y);if(tool=='h'){cur().push({t:'h',p:q.p,c:col});sel=cur().length-1;drawChart();return}if(tool=='t'){const v=prompt('Text');if(v){cur().push({t:'t',d:q.d,p:q.p,x:v,c:col});sel=cur().length-1}drawChart();return}gs={k:'draw',q}}
+if(MULTI[tool]){const q=snapP(x,y),a=window.__mlPts||(window.__mlPts=[]),l=a[a.length-1];if(!l||l.d!=q.d||l.p!=q.p)a.push(q);
+ if(a.length>=MULTI[tool]){cur().push({t:tool,q:a.slice(),c:col});sel=cur().length-1;window.__mlPts=null;tmp=null;tool='select';drawPop()}else tmp={t:tool,q:a.slice(),c:col};drawChart();return}
+if(tool&&tool!='select'){const q=snapP(x,y);if(tool=='hr'){cur().push({t:'hr',d:q.d,p:q.p,c:col});sel=cur().length-1;drawChart();return}if(tool=='h'){cur().push({t:'h',p:q.p,c:col});sel=cur().length-1;drawChart();return}if(tool=='t'){const v=prompt('Text');if(v){cur().push({t:'t',d:q.d,p:q.p,x:v,c:col});sel=cur().length-1}drawChart();return}gs={k:'draw',q}}
 else gs={k:'pan',x:e.clientX,off,mv:0,px:x,py:y,cy:e.clientY,m0:yMan?{hi:yMan.hi,lo:yMan.lo}:null}});
 svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
 if(ptrs.size==2&&pinch){const[p,q]=[...ptrs.values()],d=Math.max(1,Math.hypot(p[0]-q[0],p[1]-q[1]));span=Math.max(20,Math.min(L.n,Math.round(pinch.sp*pinch.d/d)));off=L.n-(pinch.idx-pinch.fx*span+span);drawChart();return}
 if(!gs)return;if(gs.k=='yz'){const dy=e.clientY-gs.y,f=Math.max(.15,Math.min(8,Math.exp(-dy/160))),c=(gs.h0+gs.l0)/2,hf=(gs.h0-gs.l0)/2*f;yMan={hi:c+hf,lo:c-hf};drawChart();return}
 if(gs.k=='pan'){const dx=(e.clientX-gs.x)*(W/svg.getBoundingClientRect().width)/L.bw;if(Math.abs(e.clientX-gs.x)>4)gs.mv=1;if(gs.mv){off=gs.off+dx;if(gs.m0){const d=(e.clientY-gs.cy)*(W/svg.getBoundingClientRect().width)/270*(gs.m0.hi-gs.m0.lo);yMan={hi:gs.m0.hi+d,lo:gs.m0.lo+d}}drawChart()}}
 else{const[x,y]=pt(e),q=snapP(x,y);tmp={t:tool=='m'?'m':tool,d1:gs.q.d,p1:gs.q.p,d2:q.d,p2:q.p,c:col};drawChart()}});
+svg.addEventListener('pointermove',e=>{const a=window.__mlPts;if(!a||!a.length||!MULTI[tool])return;const[x,y]=pt(e);tmp={t:tool,q:[...a,snapP(x,y)],c:col};drawChart()});
+function finishPath(){const a=window.__mlPts;if(tool=='pa'&&a&&a.length>=2){cur().push({t:'pa',q:a.slice(),c:col});sel=cur().length-1}window.__mlPts=null;tmp=null;tool='select';drawPop();drawChart()}
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!gs||ptrs.size)return;
 if(gs.k=='draw'&&tmp&&tool!='m'){cur().push(tmp);sel=cur().length-1;tmp=null;drawChart()}
 else if(gs.k=='yz'){}
 else if(gs.k=='pan'&&!gs.mv){sel=tool=='select'?hit(gs.px,gs.py):-1;drawChart()}gs=null};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 svg.addEventListener('wheel',e=>{e.preventDefault();if(pt(e)[0]>W-PR-2){const b0=yMan||{hi:L.hi,lo:L.lo},f=e.deltaY>0?1.12:.89,c=(b0.hi+b0.lo)/2,hf=(b0.hi-b0.lo)/2*f;yMan={hi:c+hf,lo:c-hf};drawChart();return}zoomAt(pt(e)[0],e.deltaY>0?1.15:.87)},{passive:false});
-svg.addEventListener('dblclick',()=>{off=0;yMan=null;drawChart()});
+svg.addEventListener('dblclick',()=>{if(tool=='pa'&&window.__mlPts){finishPath();return}off=0;yMan=null;drawChart()});
 $('zoomInBtn').onclick=()=>zoomAt(W-PR,.8);$('zoomOutBtn').onclick=()=>zoomAt(W-PR,1.25);
 $('autoResistanceBtn').onclick=()=>{autoResistance=!autoResistance;$('autoResistanceBtn').classList.toggle('active',autoResistance);$('autoResistanceBtn').textContent=autoResistance?'━ Resistance ✓':'━ Resistance';drawChart()};
 $('show52HighBtn').onclick=()=>{show52High=!show52High;$('show52HighBtn').classList.toggle('active',show52High);$('show52HighBtn').textContent=show52High?'┄ 52W High ✓':'┄ 52W High';drawChart()};
@@ -1930,14 +1948,23 @@ $('indCfg').onclick=e=>{const close=e.target.closest('[data-cfg-close]'),sw=e.ta
 $('indCfg').oninput=e=>{if(e.target.matches('[data-bright]')){const v=$('cfgBrightValue');if(v)v.textContent=e.target.value+'%'}if(e.target.matches('[data-custom-col]')&&cfgIndex>=0){ind[cfgIndex].c[+e.target.dataset.customCol]=e.target.value}};
 $('indCfg').addEventListener('click',e=>{if(e.target===$('indCfg')){$('indCfg').classList.remove('open');cfgIndex=-1}});
 
-const TOOLS=[['select','↖ Select'],['l','／ Line'],['h','— Horizontal'],['r','▭ Rectangle'],['f','Fib Retracement'],['t','T Text'],['m','↔ Measure']];
-function drawPop(){$('drawPop').innerHTML='<div class="bar">'+TOOLS.map(([k,l])=>`<button data-t="${k}" class="${tool==k?'on':''}">${l}</button>`).join('')+'</div><div class="bar" style="margin-top:8px">'+['#2f6fb0','#1f8a5b','#c0392b','#c28a1a'].map(c=>`<button class="sw ${col==c?'on':''}" data-c="${c}" style="background:${c}"></button>`).join('')+'<button data-x="undo">Undo</button><button data-x="del">Delete</button><button data-x="clr">Clear…</button></div><div class="meta" style="margin-top:6px">Pick a tool, or tap a drawing with Select and press Delete</div>'}
-$('drawPop').onclick=e=>{const t=e.target.closest('[data-t]'),c=e.target.closest('[data-c]'),x=e.target.closest('[data-x]');
-if(t){tool=tool==t.dataset.t?'':t.dataset.t;tmp=null;window.__mlFibAnchor=null}if(c){col=c.dataset.c;if(sel>=0&&cur()[sel])cur()[sel].c=col}
-if(x){const k=x.dataset.x;if(k=='undo')cur().pop();if(k=='del'&&sel>=0){cur().splice(sel,1);sel=-1}if(k=='clr'&&confirm('Clear all drawings on this stock?'))drw[current().symbol]=[]}drawPop();drawChart()};
+const TGROUPS=[['Trend tools',[['l','／ Trendline'],['h','— Horizontal line'],['hr','→ Horizontal ray'],['pc','▱ Parallel channel']]],['Forecasting and measurement',[['dp','⇲ Date and price range'],['pr','↕ Price range'],['f','Fib retracement'],['m','↔ Measure']]],['Geometric shapes',[['arc','◠ Arc'],['cv','∿ Curve'],['rr','◇ Rotated rectangle'],['pa','⌇ Path'],['r','▭ Rectangle']]],['Annotation',[['t','T Text']]]];
+const TOOLS=[['select','↖ Select'],...TGROUPS.flatMap(g=>g[1])];
+let dTab='tools',dFav=[],dShowFav=false;try{dFav=JSON.parse(localStorage.getItem('mlDrawFav')||'[]');dShowFav=localStorage.getItem('mlDrawShowFav')==='1'}catch(e){}
+const saveFav=()=>{try{localStorage.setItem('mlDrawFav',JSON.stringify(dFav));localStorage.setItem('mlDrawShowFav',dShowFav?'1':'0')}catch(e){}};
+$('drawPop').insertAdjacentHTML('afterend','<div id="favBar" class="bar" style="display:none;margin:6px 0;flex-wrap:wrap;gap:6px"></div>');
+function favBar(){const b=$('favBar'),L2=dFav.map(k=>TOOLS.find(t=>t[0]==k)).filter(Boolean);b.style.display=dShowFav&&L2.length?'flex':'none';b.innerHTML=L2.map(([k,l])=>`<button data-t="${k}" class="${tool==k?'on':''}">${l}</button>`).join('')}
+function drawPop(){const btn=(k,l)=>`<span style="display:inline-flex;align-items:center;margin:2px 6px 2px 0"><button data-t="${k}" class="${tool==k?'on':''}" style="padding:6px 8px">${l}</button><button data-fav="${k}" aria-label="Favorite" style="border:0;background:none;padding:0 2px;font-size:15px;color:#c28a1a">${dFav.includes(k)?'★':'☆'}</button></span>`;
+let body;if(dTab=='tools')body=`<div style="margin:6px 0"><button data-t="select" class="${tool=='select'?'on':''}">${TOOLS[0][1]}</button></div>`+TGROUPS.map(([n,a])=>`<div class="meta" style="padding:8px 4px 2px">${n.toUpperCase()}</div>`+a.map(([k,l])=>btn(k,l)).join('')).join('');
+else body=dFav.length?dFav.map(k=>TOOLS.find(t=>t[0]==k)).filter(Boolean).map(([k,l])=>btn(k,l)).join(''):'<div class="meta" style="padding:10px 4px">No favorites yet. Tap ☆ next to a tool to add it.</div>';
+$('drawPop').innerHTML=`<div style="max-height:250px;overflow:auto"><div class="bar"><button data-dtab="tools" class="${dTab=='tools'?'on':''}">Tools</button><button data-dtab="fav" class="${dTab=='fav'?'on':''}">★ Favorites</button></div><label class="meta" style="display:block;margin:6px 0"><input type="checkbox" data-showfav ${dShowFav?'checked':''}> Show favorites on chart</label>`+body+'</div><div class="bar" style="margin-top:8px">'+['#2f6fb0','#1f8a5b','#c0392b','#c28a1a'].map(c=>`<button class="sw ${col==c?'on':''}" data-c="${c}" style="background:${c}"></button>`).join('')+(tool=='pa'?'<button data-x="fin">Finish path</button>':'')+'<button data-x="undo">Undo</button><button data-x="del">Delete</button><button data-x="clr">Clear…</button></div><div class="meta" style="margin-top:6px">Drag for 2-point tools. Channel, curve and rotated rectangle take 3 taps. Path: tap points, then Finish (or double-click).</div>';favBar()}
+$('favBar').onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;tool=tool==t.dataset.t?'':t.dataset.t;tmp=null;window.__mlFibAnchor=null;window.__mlPts=null;drawPop();drawChart()};
+$('drawPop').onclick=e=>{const fv=e.target.closest('[data-fav]'),dt2=e.target.closest('[data-dtab]');if(fv){const k=fv.dataset.fav;dFav=dFav.includes(k)?dFav.filter(x=>x!=k):[...dFav,k];saveFav();drawPop();return}if(dt2){dTab=dt2.dataset.dtab;drawPop();return}if(e.target.matches('[data-showfav]')){dShowFav=e.target.checked;saveFav();drawPop();return}const t=e.target.closest('[data-t]'),c=e.target.closest('[data-c]'),x=e.target.closest('[data-x]');
+if(t){tool=tool==t.dataset.t?'':t.dataset.t;tmp=null;window.__mlFibAnchor=null;window.__mlPts=null}if(c){col=c.dataset.c;if(sel>=0&&cur()[sel])cur()[sel].c=col}
+if(x){const k=x.dataset.x;if(k=='fin'){finishPath();return}if(k=='undo')cur().pop();if(k=='del'&&sel>=0){cur().splice(sel,1);sel=-1}if(k=='clr'&&confirm('Clear all drawings on this stock?'))drw[current().symbol]=[]}drawPop();drawChart()};
 document.addEventListener('keydown',e=>{if((e.key=='Delete'||e.key=='Backspace')&&sel>=0&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){cur().splice(sel,1);sel=-1;drawChart()}});
 $('indicatorsBtn').onclick=()=>{$('drawPop').classList.remove('open');indPop();$('indPop').classList.toggle('open');drawChart()};
-$('drawBtn').onclick=()=>{$('indPop').classList.remove('open');const o=$('drawPop').classList.toggle('open');if(!o){tool='';window.__mlFibAnchor=null}else drawPop();drawChart()};
+$('drawBtn').onclick=()=>{$('indPop').classList.remove('open');const o=$('drawPop').classList.toggle('open');if(!o){tool='';window.__mlFibAnchor=null;window.__mlPts=null;tmp=null}else drawPop();drawChart()};
 document.body.insertAdjacentHTML('beforeend','<div id="shareBox"><div class="modal"><h2 id="shTitle"></h2><img id="shImg" alt="Chart"><div class="bar"><button class="p" id="shShare">Share…</button><button id="shDl">Download PNG</button><button id="shCp">Copy image</button><button id="shX">Post on X ↗</button><button id="shWa">WhatsApp ↗</button><button id="shClose">Close</button></div><p class="meta">Tip: download or copy the image, then attach it to your post.</p></div></div>');
 let shBlob=null;
 sb.onclick=async()=>{const s=current(),str=new XMLSerializer().serializeToString(svg),im=new Image();await new Promise(r=>{im.onload=r;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str)});
@@ -3559,7 +3586,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 66</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 67</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
