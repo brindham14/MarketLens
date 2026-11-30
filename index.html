@@ -3559,7 +3559,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 65</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 66</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
@@ -4004,6 +4004,69 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
   const hw=document.createElement('div');hw.id='hwWrap';hw.style.display='none';
   page.appendChild(sw);page.appendChild(pf);page.appendChild(hw);
   sw.onclick=e=>{const b=e.target.closest('[data-tsw]');if(!b)return;const w=b.dataset.tsw;sw.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));pf.style.display=w==='pf'?'':'none';hw.style.display=w==='hw'?'':'none';if(w==='hw')load()}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+
+<script id="mlSwingPlus">
+/* Swing Trade page: Tomorrow's Action List, Top themes, Theme leaders, Breakout tracker (layout and ideas from the reference Swing Trade page). */
+(function(){
+ const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+ const nf=(v,d)=>v==null||!isFinite(v)?'–':Number(v).toLocaleString('en-IN',{maximumFractionDigits:d==null?2:d});
+ const sg=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+v.toFixed(1)+'%';
+ const cl=v=>v>0?'up':v<0?'dn':'';
+ const KEY='mlSwingPlusCfg';
+ const st={cap:10,risk:1,within:3,maxRisk:8,R:2,rs:75,skip:5,sector:'',q:'',lim:10,theme:null,leadRs:85,bs:'broke',brs:70,blim:15};
+ try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');['cap','risk','within','maxRisk','R','rs','skip','leadRs','brs'].forEach(k=>{if(isFinite(o[k]))st[k]=+o[k]})}catch(e){}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+ const css=`#swingPlus .sp-p{margin:0 0 14px;padding:14px}#swingPlus h2{margin:0 0 3px;font-size:17px}#swingPlus .sp-ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0;font-size:12px;color:var(--muted)}#swingPlus .sp-ctl input,#swingPlus .sp-ctl select{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:var(--panel);color:var(--ink);font-size:12px;width:76px}#swingPlus .sp-ctl select,#swingPlus .sp-ctl input[type=search]{width:auto;min-width:130px}
+ #swingPlus table{width:100%;border-collapse:collapse;font-size:12px}#swingPlus th{text-align:right;color:var(--muted);font-weight:600;font-size:11px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}#swingPlus td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}#swingPlus th:nth-child(-n+3),#swingPlus td:nth-child(-n+3){text-align:left}#swingPlus tr[data-sym]{cursor:pointer}#swingPlus tr[data-sym]:hover{background:#2a7a5214}
+ #swingPlus .up{color:#3aa06b}#swingPlus .dn{color:#d9605c}#swingPlus small{display:block;color:var(--muted);font-size:10px}#swingPlus .sp-sc{overflow-x:auto}#swingPlus .sp-btn{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:6px 11px;font-size:12px;cursor:pointer}#swingPlus .sp-chip.on{background:#204b38;color:#fff;border-color:#204b38}
+ #swingPlus .sp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}#swingPlus .sp-card{border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;background:var(--panel)}#swingPlus .sp-card.on{outline:2px solid #3b6c8f}#swingPlus .sp-card b{font-size:13px}#swingPlus .sp-card .sc{float:right;font-size:20px;font-weight:700}#swingPlus .sp-card .m{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+ #swingPlus .sp-rs{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:2px 6px;color:#fff;font-weight:700;background:#3f7d59}#swingPlus .sp-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}`;
+ const open=sym=>{try{selected=sym;renderAll()}catch(e){}document.querySelector('[data-tab="workspace"]')?.click()};
+ const liq=s=>s.turnover==null||s.turnover>=10;
+ function actionRows(){const out=[];(window.stocks||[]).forEach(s=>{if(!liq(s)||!(s.rs>=st.rs)||!(s.asup>0))return;if(st.sector&&s.sector!==st.sector)return;
+   if(st.q&&!(`${s.symbol} ${s.name||''}`.toLowerCase().includes(st.q.toLowerCase())))return;if(s.nr!=null&&s.nr>=0&&s.nr<=st.skip)return;
+   let pv=null,kind='';if(s.pb21===1&&s.pb21p>0){pv=s.pb21p;kind='21 EMA pullback'}else if(s.pv>0&&s.price<=s.pv&&s.a50){pv=s.pv;kind='Base pivot'}
+   if(!pv||!(pv>s.asup))return;const dist=(pv/s.price-1)*100;if(dist<0||dist>st.within)return;const risk=(pv-s.asup)/pv*100;if(risk>st.maxRisk)return;
+   const per=pv-s.asup,qty=Math.floor(st.cap*1e5*(st.risk/100)/per);out.push({s,kind,pv,dist,sup:s.asup,res:pv+st.R*per,risk,qty,val:qty*pv})});out.sort((a,b)=>a.dist-b.dist);return out}
+ function renderAction(){const box=document.getElementById('spAction');if(!box)return;const all=window.stocks||[];const has=all.some(s=>s.asup>0);
+  const secs=[...new Set(all.map(s=>s.sector).filter(Boolean))].sort();const R=actionRows(),shown=R.slice(0,st.lim);
+  box.innerHTML=`<h2>Tomorrow's Action List</h2><div class="meta">Strong stocks set up close to a pivot, with support at the 10-session low, the distance to that support and the quantity for your capital and risk per trade. Closest to its pivot first. Levels from end-of-day data, for planning only: not recommendations.</div>
+  <div class="sp-ctl"><label>Within % of pivot <input data-k="within" type="number" step="0.5" value="${st.within}"></label><label>Max risk % <input data-k="maxRisk" type="number" step="0.5" value="${st.maxRisk}"></label><label>Skip results within days <input data-k="skip" type="number" value="${st.skip}"></label><label>Capital (₹ lakh) <input data-k="cap" type="number" value="${st.cap}"></label><label>Risk per trade % <input data-k="risk" type="number" step="0.25" value="${st.risk}"></label><label>Resistance (R) <input data-k="R" type="number" step="0.5" value="${st.R}"></label><label>RS ≥ <input data-k="rs" type="number" value="${st.rs}"></label>
+  <select id="spSec"><option value="">All sectors</option>${secs.map(x=>`<option ${x===st.sector?'selected':''}>${E(x)}</option>`).join('')}</select><input id="spQ" type="search" placeholder="Search stock" value="${E(st.q)}"><button class="sp-btn" id="spCsv">Download CSV</button></div>
+  ${!has?'<p class="sp-note"><b>Waiting for data.</b> This list fills after the next "Update stock data" run.</p>':`<div class="meta">${R.length} stocks match</div><div class="sp-sc"><table><thead><tr><th>#</th><th>Symbol</th><th>Setup</th><th>Pivot</th><th>Support</th><th>Resistance</th><th>Risk %</th><th>Qty</th><th>10-day vol vs avg</th><th>RS</th><th>Close</th></tr></thead><tbody>${shown.map((r,i)=>`<tr data-sym="${E(r.s.symbol)}"><td>${i+1}</td><td><b>${E(r.s.symbol)}</b></td><td>${r.kind}</td><td><b>${nf(r.pv)}</b><small class="up">${sg(r.dist)}</small></td><td>${nf(r.sup)}</td><td>${nf(r.res)}<small class="up">${sg((r.res/r.pv-1)*100)}</small></td><td>${r.risk.toFixed(1)}%</td><td><b>${nf(r.qty,0)}</b><small>₹${nf(r.val,0)}</small></td><td>${r.s.vx10==null?'–':r.s.vx10+'%'}</td><td><span class="sp-rs">${Math.round(r.s.rs)}</span></td><td>${nf(r.s.price)}</td></tr>`).join('')||'<tr><td colspan="11" style="text-align:center">No stocks match these settings</td></tr>'}</tbody></table></div>${R.length>shown.length?`<button class="sp-btn" id="spMore" style="margin-top:10px">Show ${Math.min(15,R.length-shown.length)} more</button>`:''}`}
+  <p class="sp-note">Pivot = the latest high for a 21 EMA pullback (inside day or narrowest range of 7 days resting on the 21 EMA), or the base pivot. Quantity = capital × risk per trade ÷ (pivot − support). Resistance = pivot + R × (pivot − support). A screen result, not investment advice.</p>`;
+  box.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{const v=parseFloat(i.value);if(isFinite(v)){st[i.dataset.k]=v;st.lim=10;save();renderAction()}});
+  const sc=box.querySelector('#spSec');if(sc)sc.onchange=()=>{st.sector=sc.value;st.lim=10;renderAction()};
+  const q=box.querySelector('#spQ');if(q)q.onchange=()=>{st.q=q.value;st.lim=10;renderAction()};
+  const mo=box.querySelector('#spMore');if(mo)mo.onclick=()=>{st.lim+=15;renderAction()};
+  const cv=box.querySelector('#spCsv');if(cv)cv.onclick=()=>{const rows=['symbol,setup,pivot,support,resistance,risk %,qty,value,rs,close'].concat(R.map(r=>[r.s.symbol,r.kind,r.pv,r.sup,r.res.toFixed(2),r.risk.toFixed(2),r.qty,Math.round(r.val),Math.round(r.s.rs),r.s.price].join(',')));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='action-list.csv';a.click()};
+  box.querySelectorAll('tr[data-sym]').forEach(r=>r.onclick=()=>open(r.dataset.sym))}
+ function themeList(){const S=window.__mlSectors,L=window.stocks;if(!S||!L)return[];const by=new Map(L.map(s=>[s.symbol,s]));
+  return(S.themes||[]).filter(i=>!i.idx).sort((a,b)=>(a.rank||99)-(b.rank||99)).map(g=>{const m=(g.members||[]).map(x=>by.get(x)).filter(s=>s&&liq(s));return{g,m,breadth:m.length?Math.round(100*m.filter(s=>s.a50===1).length/m.length):null}})}
+ function renderThemes(){const box=document.getElementById('spThemes'),lb=document.getElementById('spLeaders');if(!box||!lb)return;const T=themeList();if(!T.length){box.innerHTML='';lb.innerHTML='';return}
+  if(!st.theme||!T.find(t=>t.g.name===st.theme))st.theme=T[0].g.name;const top=T.slice(0,5);
+  box.innerHTML=`<h2>Top themes</h2><div class="meta">The five strongest themes by score. Tap one to see its leaders.</div><div class="sp-cards">${top.map(t=>`<div class="sp-card ${t.g.name===st.theme?'on':''}" data-th="${E(t.g.name)}"><span class="sc">${t.g.score}</span><b>#${t.g.rank} ${E(t.g.name)}</b><div class="m">RS ${t.g.rs} · Breadth ${t.breadth==null?'–':t.breadth+'%'}<br>vs index 3M <b class="${cl(t.g.x3)}">${sg(t.g.x3)}</b> · ${t.m.filter(s=>s.rs>=st.leadRs).length} of ${t.m.length} RS ≥ ${st.leadRs}</div></div>`).join('')}</div>`;
+  box.querySelectorAll('[data-th]').forEach(c=>c.onclick=()=>{st.theme=c.dataset.th;renderThemes()});
+  const cur=T.find(t=>t.g.name===st.theme),ld=cur.m.filter(s=>s.rs>=st.leadRs).sort((a,b)=>b.rs-a.rs),tg=window.tagHTML||(()=>'');
+  lb.innerHTML=`<h2>${E(cur.g.name)} leaders</h2><div class="sp-ctl"><label>RS ≥ <input id="spLrs" type="number" value="${st.leadRs}"></label></div><div class="sp-sc"><table><thead><tr><th>Symbol</th><th>Tags</th><th></th><th>1W</th><th>1M</th><th>3M</th><th>6M</th><th>RS</th></tr></thead><tbody>${ld.slice(0,15).map(s=>`<tr data-sym="${E(s.symbol)}"><td><b>${E(s.symbol)}</b></td><td style="white-space:normal;min-width:150px">${tg(s)}</td><td></td>${[s.ret1w,s.r1,s.ret3,s.ret6].map(v=>`<td class="${cl(v)}">${sg(v)}</td>`).join('')}<td><span class="sp-rs">${Math.round(s.rs)}</span></td></tr>`).join('')||'<tr><td colspan="8" style="text-align:center">No stocks pass this RS</td></tr>'}</tbody></table></div><p class="sp-note">Only ${ld.length} stock${ld.length===1?'':'s'} in this theme pass RS ≥ ${st.leadRs}. Sorted by RS. Tap a row for its chart.</p>`;
+  const i=lb.querySelector('#spLrs');if(i)i.onchange=()=>{const v=parseFloat(i.value);if(isFinite(v)){st.leadRs=v;save();renderThemes()}};lb.querySelectorAll('tr[data-sym]').forEach(r=>r.onclick=()=>open(r.dataset.sym))}
+ function classify(s){const pv=s.pv>0?+s.pv:null;if(pv==null||!(s.price>0))return null;const held=+(s.pivotHeldSessions||0);const b50=s.a50===0||(s.p50!=null&&+s.p50<0);
+  let state;if(s.price<=pv*.92||b50)state='failed';else if(s.price>pv)state=(s.breakoutToday===1||held<=3)?'broke':'holding';else state='basing';return{state,pv,held}}
+ function renderBreak(){const box=document.getElementById('spBreak');if(!box)return;const tg=window.tagHTML||(()=>'');const L=(window.stocks||[]).filter(s=>liq(s)&&s.rs>=st.brs).map(s=>({s,c:classify(s)})).filter(x=>x.c);
+  const cnt={broke:0,holding:0,basing:0,failed:0};L.forEach(x=>cnt[x.c.state]++);const names={broke:'Just broke out',holding:'Holding',basing:'Basing',failed:'Failed'};
+  const rows=L.filter(x=>x.c.state===st.bs).sort((a,b)=>st.bs==='broke'?(b.s.v||0)-(a.s.v||0):b.s.rs-a.s.rs);
+  box.innerHTML=`<h2>Breakout tracker</h2><div class="meta">Where stocks with a clear pivot stand: just broke out, holding above it, basing under it, or failed (more than 8% under it or below the 50 DMA).</div><div class="sp-ctl">${Object.keys(names).map(k=>`<button class="sp-btn sp-chip ${st.bs===k?'on':''}" data-bs="${k}">${names[k]} ${cnt[k]}</button>`).join('')}<label>RS ≥ <input id="spBrs" type="number" value="${st.brs}"></label></div>
+  <div class="sp-sc"><table><thead><tr><th>#</th><th>Symbol</th><th>Tags</th><th>Base</th><th>RS</th><th>Breakout vol</th><th>vs 50 DMA</th><th>Close</th></tr></thead><tbody>${rows.slice(0,st.blim).map((x,i)=>{const s=x.s,pc=(s.price/x.c.pv-1)*100;return`<tr data-sym="${E(s.symbol)}"><td>${i+1}</td><td><b>${E(s.symbol)}</b></td><td style="white-space:normal;min-width:150px">${tg(s)}</td><td>${names[x.c.state]} · ${x.c.state==='basing'?Math.abs(pc).toFixed(1)+'% under pivot':sg(pc)+' over pivot'+(x.c.held?' · '+x.c.held+'d':'')}</td><td><span class="sp-rs">${Math.round(s.rs)}</span></td><td>${s.v==null?'–':(+s.v).toFixed(1)+'×'}</td><td class="${cl(s.p50)}">${sg(s.p50)}</td><td>${nf(s.price)}</td></tr>`}).join('')||'<tr><td colspan="8" style="text-align:center">No stocks</td></tr>'}</tbody></table></div>${rows.length>st.blim?`<button class="sp-btn" id="spBMore" style="margin-top:10px">Show ${Math.min(15,rows.length-st.blim)} more</button>`:''}<p class="sp-note">Starting rules from our own pivot data (the pivot is the base pivot already used in the screener). "Just broke out" = closed above the pivot in the last 3 sessions. Not a signal to buy.</p>`;
+  box.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{st.bs=b.dataset.bs;st.blim=15;renderBreak()});const i=box.querySelector('#spBrs');if(i)i.onchange=()=>{const v=parseFloat(i.value);if(isFinite(v)){st.brs=v;save();renderBreak()}};
+  const m=box.querySelector('#spBMore');if(m)m.onclick=()=>{st.blim+=15;renderBreak()};box.querySelectorAll('tr[data-sym]').forEach(r=>r.onclick=()=>open(r.dataset.sym))}
+ function renderAll2(){renderAction();renderThemes();renderBreak()}
+ function init(){const page=document.getElementById('swingPage');if(!page||document.getElementById('swingPlus'))return;
+  const w=document.createElement('div');w.id='swingPlus';w.innerHTML=`<style>${css}</style><div class="panel sp-p" id="spAction"></div><div class="panel sp-p" id="spThemes"></div><div class="panel sp-p" id="spLeaders"></div><div class="panel sp-p" id="spBreak"></div>`;page.insertBefore(w,page.firstChild);
+  let n=0;const iv=setInterval(()=>{n++;if(window.stocks&&window.stocks.length&&window.__mlSectors){clearInterval(iv);renderAll2()}else if(n>120)clearInterval(iv)},500);
+  document.querySelectorAll('[data-tab="swing"]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>{try{renderAll2()}catch(e){}},120)))}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>

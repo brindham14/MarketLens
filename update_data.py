@@ -618,6 +618,25 @@ def swing_fields(df):
         pass
     return f
 
+def action_fields(df):
+    """Fields for the Swing Trade 'Tomorrow's Action List': support (10-session low), 10-day volume vs 50-day, and the 21 EMA pullback set-up (inside day or NR7 resting on the 21 EMA; pivot = the latest high)."""
+    f = {}
+    try:
+        d = df[["High", "Low", "Close", "Volume"]].dropna(subset=["High", "Low", "Close"]); n = len(d)
+        if n < 60: return f
+        H, L, C = (d[k].values.astype(float) for k in ("High", "Low", "Close")); V = np.nan_to_num(d["Volume"].values.astype(float))
+        f["asup"] = round(float(L[-10:].min()), 2)
+        v50 = float(V[-50:].mean())
+        if v50 > 0: f["vx10"] = int(round(float(V[-10:].mean()) / v50 * 100))
+        ser = d["Close"].astype(float); e21 = ser.ewm(span=21, adjust=False).mean().values; e50 = ser.ewm(span=50, adjust=False).mean().values
+        rng = H - L
+        inside = H[-1] <= H[-2] and L[-1] >= L[-2]; nr7 = rng[-1] <= rng[-7:].min() + 1e-12
+        if C[-1] > e50[-1] and e21[-1] > e50[-1] and L[-1] <= e21[-1] * 1.01 and C[-1] >= e21[-1] * 0.985 and (inside or nr7):
+            f["pb21"] = 1; f["pb21p"] = round(float(H[-1]), 2)
+    except Exception:
+        pass
+    return f
+
 def entry_fields(df, f):
     """Four long-only CPR entries on real daily candles for Weekly (swing) and Monthly (positional) CPR.
     Evaluated on the latest COMPLETED daily bar t. Filters (all four): EMA9>EMA20>EMA50, RSI(14)>60, daily DRVOL(20)>=150%.
@@ -756,7 +775,7 @@ for s, df in frames.items():
     if BAND.get(s): f["pb"] = BAND[s]
     f.update(pattern_fields(o, h, l, c, v)); f.update(flag_cup_my(h, l, c))
     f["tw"] = weekly_tight(df.Close)
-    f.update(cpr_fields(df)); f.update(entry_fields(df, f)); f.update(swing_fields(df))
+    f.update(cpr_fields(df)); f.update(entry_fields(df, f)); f.update(swing_fields(df)); f.update(action_fields(df))
     # trend-template pieces that do not depend on RS
     lo52, hi52 = float(np.min(l[-252:])), float(np.max(h[-252:])); ma50 = sma(c, 50)
     _ttc = [price > ma150 and price > ma200, ma150 > ma200, ma200 > ma200_prev, ma50 > ma150 and ma50 > ma200,
