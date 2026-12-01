@@ -1780,28 +1780,34 @@ if(autoResistance){
 }
 /* drawings */
 const dr=drw[s.symbol]||[],ix=dt(D),px=d=>X(ix(d)),dl=[...dr,...(tmp?[tmp]:[])];
-dl.forEach((o,i)=>{const c=o.c||col,w=i===sel?3:1.6;
-if(o.t=='h')g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y(o.p)}" y2="${Y(o.p)}" stroke="${c}" stroke-width="${w}"/><text x="${PL+4}" y="${Y(o.p)-3}" font-size="9" fill="${c}">${fmtP(o.p)}</text>`;
-else if(o.t=='l'||o.t=='m')g+=`<line x1="${px(o.d1)}" y1="${Y(o.p1)}" x2="${px(o.d2)}" y2="${Y(o.p2)}" stroke="${c}" stroke-width="${w}"${o.t=='m'?' stroke-dasharray="4 3"':''}/>`+(o.t=='m'?`<text x="${px(o.d2)+4}" y="${Y(o.p2)-4}" font-size="11" font-weight="700" fill="${c}">${((o.p2/o.p1-1)*100).toFixed(1)}% · ${Math.abs(ix(o.d2)-ix(o.d1))} bars</text>`:'');
-else if(o.t=='r')g+=`<rect x="${Math.min(px(o.d1),px(o.d2))}" y="${Math.min(Y(o.p1),Y(o.p2))}" width="${Math.abs(px(o.d2)-px(o.d1))}" height="${Math.abs(Y(o.p2)-Y(o.p1))}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="${w}"/>`;
+dl.forEach((o,i)=>{const c=o.c||col,w=(o.w||1.6)+(i===sel?1:0),fcol=o.fc||c,dsh=o.ds?' stroke-dasharray="6 4"':'';
+if(o.t=='h')g+=`<line x1="${PL}" x2="${W-PR}" y1="${Y(o.p)}" y2="${Y(o.p)}" stroke="${c}" stroke-width="${w}"${dsh}/><text x="${PL+4}" y="${Y(o.p)-3}" font-size="9" fill="${c}">${fmtP(o.p)}</text>`;
+else if(o.t=='l'||o.t=='m')g+=`<line x1="${px(o.d1)}" y1="${Y(o.p1)}" x2="${px(o.d2)}" y2="${Y(o.p2)}" stroke="${c}" stroke-width="${w}"${o.t=='m'?' stroke-dasharray="4 3"':dsh}/>`+(o.t=='m'?`<text x="${px(o.d2)+4}" y="${Y(o.p2)-4}" font-size="11" font-weight="700" fill="${c}">${((o.p2/o.p1-1)*100).toFixed(1)}% · ${Math.abs(ix(o.d2)-ix(o.d1))} bars</text>`:'');
+else if(o.t=='r')g+=`<rect x="${Math.min(px(o.d1),px(o.d2))}" y="${Math.min(Y(o.p1),Y(o.p2))}" width="${Math.abs(px(o.d2)-px(o.d1))}" height="${Math.abs(Y(o.p2)-Y(o.p1))}" fill="${fcol}" fill-opacity=".14" stroke="${c}" stroke-width="${w}"${dsh}/>`;
 else if(o.t=='f'){
  const hi=Math.max(o.p1,o.p2),lo=Math.min(o.p1,o.p2),diff=hi-lo,up=o.p2>=o.p1,levels=o.extensions===false?[0,.236,.382,.5,.618,.786,1]:[0,.236,.382,.5,.618,.786,1,1.272,1.618,2];
  const x1=Math.min(px(o.d1),px(o.d2)),x2=Math.max(px(o.d1),px(o.d2));
  levels.forEach(r=>{const v=up?hi-diff*r:lo+diff*r,yy=Y(v);if(yy<L.y0||yy>L.y0+L.PH)return;g+=`<line x1="${x1}" x2="${x2}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 3"/><text x="${x2+3}" y="${yy-3}" font-size="9" fill="${c}">${r>1?'Ext ':'Fib '}${(r*100).toFixed(1)}% ${fmtP(v)}</text>`});
  g+=`<circle cx="${px(o.d1)}" cy="${Y(o.p1)}" r="${i===sel?5:3}" fill="${c}"/><circle cx="${px(o.d2)}" cy="${Y(o.p2)}" r="${i===sel?5:3}" fill="${c}"/>`;
 }
-else if(o.t=='hr'){const yy=Y(o.p);g+=`<line x1="${px(o.d)}" x2="${W-PR}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="${w}"/><circle cx="${px(o.d)}" cy="${yy}" r="${i===sel?5:3}" fill="${c}"/><text x="${W-PR-4}" y="${yy-3}" text-anchor="end" font-size="9" fill="${c}">${fmtP(o.p)}</text>`}
+else if(o.t=='hr'){const yy=Y(o.p);g+=`<line x1="${px(o.d)}" x2="${W-PR}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="${w}"${dsh}/><circle cx="${px(o.d)}" cy="${yy}" r="${i===sel?5:3}" fill="${c}"/><text x="${W-PR-4}" y="${yy-3}" text-anchor="end" font-size="9" fill="${c}">${fmtP(o.p)}</text>`}
 else if(o.q){const G=qGeom(o,px,Y),pl=pp=>pp.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
- if(G.fill)g+=`<polygon points="${pl(G.fill)}" fill="${c}" fill-opacity=".1" stroke="none"/>`;
- G.P.forEach(pp=>{if(pp.length>1)g+=`<polyline points="${pl(pp)}" fill="none" stroke="${c}" stroke-width="${w}"/>`});
+ if(G.fill)g+=`<polygon points="${pl(G.fill)}" fill="${fcol}" fill-opacity=".14" stroke="none"/>`;
+ G.P.forEach(pp=>{if(pp.length>1)g+=`<polyline points="${pl(pp)}" fill="none" stroke="${c}" stroke-width="${w}"${dsh}/>`});
  if(G.mid)g+=`<polyline points="${pl(G.mid)}" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="4 3"/>`;
  G.Q.forEach(p=>{g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${i===sel?5:3}" fill="${c}"/>`})}
 else if(o.t=='arc'){const pp=arcPts(o,px,Y);g+=`<polyline points="${pp.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}"/><circle cx="${pp[0][0]}" cy="${pp[0][1]}" r="3" fill="${c}"/><circle cx="${pp[24][0]}" cy="${pp[24][1]}" r="3" fill="${c}"/>`}
-else if(o.t=='dp'||o.t=='pr'){const xa=px(o.d1),xb=px(o.d2),ya=Y(o.p1),yb=Y(o.p2),chg=(o.p2/o.p1-1)*100,bars=Math.abs(ix(o.d2)-ix(o.d1)),xl=Math.min(xa,xb),wd=o.t=='pr'?Math.max(Math.abs(xb-xa),70):Math.abs(xb-xa),xm=xl+wd/2,yt=Math.min(ya,yb),lab=(chg>=0?'+':'')+fmtP(o.p2-o.p1)+' ('+chg.toFixed(2)+'%)'+(o.t=='dp'?' · '+bars+' bars':'');
- g+=`<rect x="${xl}" y="${yt}" width="${wd}" height="${Math.abs(yb-ya)}" fill="${c}" fill-opacity=".12" stroke="${c}" stroke-width="${w}"${o.t=='pr'?' stroke-dasharray="3 3"':''}/>`+(o.t=='pr'?`<line x1="${xm}" x2="${xm}" y1="${ya}" y2="${yb}" stroke="${c}" stroke-width="${w}"/>`:`<line x1="${xa}" x2="${xb}" y1="${ya}" y2="${yb}" stroke="${c}" stroke-width="1" stroke-dasharray="4 3"/>`)+`<text x="${xm}" y="${yt-4}" text-anchor="middle" font-size="11" font-weight="700" fill="${c}" stroke="#fffdf9" stroke-width="2.6" paint-order="stroke">${lab}</text>`}
+else if(o.t=='dp'||o.t=='pr'){const xa=px(o.d1),xb=px(o.d2),ya=Y(o.p1),yb=Y(o.p2),chg=(o.p2/o.p1-1)*100,i1=ix(o.d1),i2=ix(o.d2),bars=Math.abs(i2-i1),xl=Math.min(xa,xb),wd=o.t=='pr'?Math.max(Math.abs(xb-xa),70):Math.abs(xb-xa),xm=xl+wd/2,yt=Math.min(ya,yb),yh=Math.abs(yb-ya),ym=yt+yh/2,rt=xb>=xa||o.t=='pr';
+ const days=Math.round(Math.abs(new Date(o.d2)-new Date(o.d1))/864e5);let vol=0;for(let k=Math.max(0,Math.min(i1,i2));k<=Math.min(D.v.length-1,Math.max(i1,i2));k++)vol+=D.v[k]||0;
+ const fv=v=>v>=1e7?(v/1e7).toFixed(2)+' Cr':v>=1e5?(v/1e5).toFixed(2)+' L':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v)),ln=[(chg>=0?'+':'')+fmtP(o.p2-o.p1)+' ('+chg.toFixed(2)+'%)'];if(o.t=='dp'){ln.push(bars+' bars, '+days+'d');ln.push('Vol '+fv(vol))}
+ const ah=(x,y,dx,dy)=>`<polyline points="${x-dx*8+dy*6},${y-dy*8+dx*6} ${x},${y} ${x-dx*8-dy*6},${y-dy*8-dx*6}" fill="none" stroke="${c}" stroke-width="${w}"/>`,vu=yb<ya?-1:1,bw2=Math.max(130,ln[0].length*7+16),bh=ln.length*17+8,bx=xm-bw2/2,by=yt+yh+10;
+ g+=`<rect x="${xl}" y="${yt}" width="${wd}" height="${yh}" fill="${fcol}" fill-opacity=".14" stroke="none"/>`;
+ if(o.t=='dp')g+=`<line x1="${xl}" x2="${xl+wd}" y1="${ym}" y2="${ym}" stroke="${c}" stroke-width="${w}"${dsh}/>`+ah(rt?xl+wd:xl,ym,rt?1:-1,0);
+ g+=`<line x1="${xm}" x2="${xm}" y1="${ya}" y2="${yb}" stroke="${c}" stroke-width="${w}"${dsh}/>`+ah(xm,yb,0,vu);
+ g+=`<g><rect x="${bx}" y="${by}" width="${bw2}" height="${bh}" rx="6" fill="#ffffff" stroke="#d0d5dd"/>`+ln.map((t,k)=>`<text x="${xm}" y="${by+17+k*17-3}" text-anchor="middle" font-size="11" font-weight="600" fill="#14231d">${t}</text>`).join('')+`</g>`}
 else if(0){}
 else if(o.t=='t')g+=`<text x="${px(o.d)}" y="${Y(o.p)}" font-size="13" font-weight="${i===sel?800:600}" fill="${c}">${String(o.x).replace(/</g,'&lt;')}</text>`});
-if(sel>=0&&dr[sel]){handlePts(dr[sel],px,Y).forEach(h=>{g+=`<circle cx="${h[0]}" cy="${h[1]}" r="6" fill="#fff" stroke="${dr[sel].c||col}" stroke-width="2"/>`})}
+if(sel>=0&&dr[sel]){const cc=dr[sel].c||col,hp=handlePts(dr[sel],px,Y);hp.forEach(h=>{if(h[1]>=y0&&h[1]<=y0+PH&&h[3]!=null)g+=`<rect x="${W-PR+1}" y="${h[1]-9}" width="${PR-3}" height="18" rx="3" fill="${cc}"/><text x="${W-PR+(PR-3)/2+1}" y="${h[1]+4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${fmtP(h[3])}</text>`});hp.forEach(h=>{g+=`<circle cx="${h[0]}" cy="${h[1]}" r="9" fill="#ffffffd9" stroke="${cc}" stroke-width="3"/>`})}
 g+='</g>';
 if(off>0)g+=`<text x="${W-PR-4}" y="${y0+PH-4}" text-anchor="end" font-size="9" fill="#92958a">to ${D.d[b]} · double-click for latest</text>`;
 /* volume */
@@ -1877,7 +1883,7 @@ if(fibTradeLevels.length){
    for(const [kind,price,color] of [['Entry',entry,'#2477d4'],['SL',stop,'#d84c4c'],['Target',target,'#199568']]){const yy=Y(price);if(!Number.isFinite(yy)||yy<y0||yy>y0+PH)continue;g+=`<line x1="${PL}" y1="${yy}" x2="${W-PR}" y2="${yy}" stroke="${color}" stroke-width="1.4" stroke-dasharray="${kind==='Entry'?'':'5 4'}"/><text x="${W-PR-4}" y="${yy-3}" text-anchor="end" fill="${color}" font-size="10">${item.label} ${kind} · ${price.toFixed(2)}</text>`;}
  }
 }
-svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);svg.innerHTML=g+`<rect width="${W}" height="${H}" fill="transparent"/>`;
+svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);svg.innerHTML=g+`<rect width="${W}" height="${H}" fill="transparent"/>`;updTb();
 L={a,start,bw,hi,lo,y0,PH,D,X,Y,n,ix,span};
 /* sync UI */
 document.querySelectorAll('[data-range]').forEach(b=>b.classList.toggle('active',b.dataset.range=='1D'?tf=='D':b.dataset.range=='1W'?tf=='W':b.dataset.range==rl));
@@ -1899,12 +1905,21 @@ function arcPts(o,px,Y){const x1=px(o.d1),y1=Y(o.p1),x2=px(o.d2),y2=Y(o.p2),r=[]
 function hit(x,y){const dr=cur(),px=d=>L.X(L.ix(d)),dist=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-x1-t*dx,y-y1-t*dy)};let best=-1,bd=14;
 dr.forEach((o,i)=>{let d=1e9;if(o.t=='h')d=Math.abs(y-L.Y(o.p));else if(o.t=='l'||o.t=='f')d=dist(px(o.d1),L.Y(o.p1),px(o.d2),L.Y(o.p2));else if(o.t=='t')d=Math.hypot(x-px(o.d)-20,y-L.Y(o.p)+4);else if(o.t=='hr')d=x>=px(o.d)-8?Math.abs(y-L.Y(o.p)):1e9;else if(o.q){d=1e9;qGeom(o,px,L.Y).P.forEach(pp=>{for(let k=0;k<pp.length-1;k++)d=Math.min(d,dist(pp[k][0],pp[k][1],pp[k+1][0],pp[k+1][1]))})}else if(o.t=='arc'){const pp=arcPts(o,px,L.Y);d=1e9;for(let k=0;k<pp.length-1;k++)d=Math.min(d,dist(pp[k][0],pp[k][1],pp[k+1][0],pp[k+1][1]))}else if(o.t=='r'||o.t=='dp'||o.t=='pr'){const x1=Math.min(px(o.d1),px(o.d2)),x2=Math.max(px(o.d1),px(o.d2)),y1=Math.min(L.Y(o.p1),L.Y(o.p2)),y2=Math.max(L.Y(o.p1),L.Y(o.p2));d=x>=x1&&x<=x2&&y>=y1&&y<=y2?0:1e9}if(d<bd){bd=d;best=i}});return best}
 function dKeys(o){return o.q?o.q.map((_,i)=>['q',i]):o.t=='h'?[['p']]:(o.t=='hr'||o.t=='t')?[['d','p']]:[['d1','p1'],['d2','p2']]}
-function handlePts(o,px,Y){const r=[];dKeys(o).forEach(k=>{if(k[0]=='q'){const z=o.q[k[1]];r.push([px(z.d),Y(z.p),k])}else if(k.length==1)r.push([(PL+W-PR)/2,Y(o.p),k]);else r.push([px(o[k[0]]),Y(o[k[1]]),k])});return r}
+function handlePts(o,px,Y){const r=[];dKeys(o).forEach(k=>{if(k[0]=='q'){const z=o.q[k[1]];r.push([px(z.d),Y(z.p),k,z.p])}else if(k.length==1)r.push([(PL+W-PR)/2,Y(o.p),k,o.p]);else r.push([px(o[k[0]]),Y(o[k[1]]),k,o[k[1]]])});return r}
 function editMove(e){const[x,y]=pt(e),q=snapP(x,y),o=cur()[sel];if(!o)return;
 if(gs.k=='hdl'){const k=gs.key;if(k[0]=='q')o.q[k[1]]={d:q.d,p:q.p};else if(k.length==1)o.p=q.p;else{o[k[0]]=q.d;o[k[1]]=q.p}}
 else{const db=Math.round(L.ix(q.d))-Math.round(L.ix(gs.q.d)),dp=q.p-gs.q.p,O=gs.o0,sh=d=>L.D.d[Math.max(0,Math.min(L.n-1,Math.round(L.ix(d))+db))];
 if(O.q)o.q=O.q.map(z=>({d:sh(z.d),p:z.p+dp}));else for(const[a,b]of[['d','p'],['d1','p1'],['d2','p2']]){if(a in O)o[a]=sh(O[a]);if(b in O)o[b]=O[b]+dp}}
 drawChart()}
+function updTb(){try{const tb=document.getElementById('drawTb'),o=cur()[sel];if(!tb)return;if(!o){tb.style.display='none';return}tb.style.display='flex';const hx=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#2f6fb0';document.getElementById('dtLine').value=hx(o.c||col);document.getElementById('dtFill').value=hx(o.fc||o.c||col);document.getElementById('dtW').textContent=(o.w||1.6)>=1.6&&!o.w?'2px':(o.w||2)+'px';document.getElementById('dtD').textContent=o.ds?'┄':'—'}catch(e){}}
+(function(){const ch=$('chart');ch.style.position='relative';ch.insertAdjacentHTML('beforeend','<div id="drawTb" style="display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:6;align-items:center;gap:8px;background:#fff;color:#14231d;border:1px solid #d0d5dd;border-radius:10px;box-shadow:0 4px 16px #0003;padding:5px 10px;font-size:13px"><span title="Line colour">✎</span><input type="color" id="dtLine" style="width:26px;height:26px;border:0;padding:0;background:none"><span title="Fill colour">▨</span><input type="color" id="dtFill" style="width:26px;height:26px;border:0;padding:0;background:none"><button id="dtW" style="border:1px solid #d0d5dd;background:#fff;color:#14231d;border-radius:6px;padding:3px 7px">2px</button><button id="dtD" style="border:1px solid #d0d5dd;background:#fff;color:#14231d;border-radius:6px;padding:3px 7px">—</button><button id="dtDel" style="border:0;background:none;font-size:16px" title="Delete">🗑</button></div>');
+const tb=document.getElementById('drawTb'),O=()=>cur()[sel];
+tb.addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('dtLine').oninput=e=>{const o=O();if(o){o.c=e.target.value;if(!o.fc)o.fc=o.c;drawChart()}};
+document.getElementById('dtFill').oninput=e=>{const o=O();if(o){o.fc=e.target.value;drawChart()}};
+document.getElementById('dtW').onclick=()=>{const o=O();if(o){const cy=[1,2,3,4],w=o.w||2;o.w=cy[(cy.indexOf(w)+1)%4];drawChart()}};
+document.getElementById('dtD').onclick=()=>{const o=O();if(o){o.ds=!o.ds;drawChart()}};
+document.getElementById('dtDel').onclick=()=>{if(sel>=0){cur().splice(sel,1);sel=-1;drawChart()}}})();
 const ptrs=new Map();let gs=null,pinch=null;const MULTI={pc:3,cv:3,rr:3,pa:99};
 function zoomAt(x,k){const fx=Math.max(0,Math.min(1,(x-PL)/(W-PL-PR))),idx=L.start+fx*span;span=Math.max(20,Math.min(L.n,Math.round(span*k)));off=L.n-(idx-fx*span+span);drawChart()}
 svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);
@@ -3598,7 +3613,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 70</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 71</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
@@ -4109,6 +4124,51 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<script id="mlXboxHelp">
+/* Understand strategy guide for the 10 EMA box breakout screen (tabs: Idea, Rules, Chart, Breakouts, In a box, Risk, Screener settings). */
+(function(){
+ const g=id=>document.getElementById(id);
+ const TABS=[['idea','Idea'],['rules','Rules'],['chart','Chart'],['brk','Breakouts'],['box','In a box'],['risk','Risk'],['set','Screener settings']];
+ const css=`#xhBack{position:fixed;inset:0;background:#14231d99;z-index:100001;display:none;align-items:center;justify-content:center;padding:12px}#xhBack.open{display:flex}#xhCard{width:min(640px,100%);max-height:90vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 12px 42px #0006}#xhCard h3{margin:0;font-size:16px}#xhCard .xhs{color:var(--muted);font-size:12px;font-weight:400}#xhCard .xht{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;border-bottom:1px solid var(--line);padding-bottom:8px}#xhCard .xht button,#xhCard .xhf button,#xhHelpBtn{border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:8px;padding:6px 10px;font-size:12.5px;cursor:pointer}#xhCard .xht button.on{background:var(--ink);color:var(--panel);font-weight:700}#xhCard p,#xhCard li{font-size:13.5px;line-height:1.5}#xhCard ol,#xhCard ul{padding-left:20px;margin:6px 0}#xhCard .xhf{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}#xhCard .xhf span{font-size:11.5px;color:var(--muted)}#xhCard .xhg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}#xhCard .xhx{border:1px solid var(--line);border-radius:10px;padding:8px}#xhCard .xhx b{font-size:13px}#xhCard .xhx small{display:block;margin-top:4px;color:var(--muted);font-size:12px}#xhCard svg{width:100%;height:auto;display:block;margin-top:4px}`;
+ const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+ document.body.insertAdjacentHTML('beforeend','<div id="xhBack"><div id="xhCard" role="dialog" aria-label="10 EMA box breakout guide"></div></div>');
+ let tab=0;
+ const E=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+ const asOf=()=>{const m=window.__mlMeta;return m&&m.asOf?m.asOf:''};
+ function pick(kind){const L=window.stocks||[];return L.filter(s=>s.xb===kind&&s.rs>=70&&(s.turnover==null||s.turnover>=10)).sort((a,b)=>b.rs-a.rs).slice(0,2)}
+ async function mini(s){
+  try{const r=await fetch('data/candles/'+s.symbol+'.json',{cache:'force-cache'});if(!r.ok)return '';const j=await r.json(),n=j.c.length,N=Math.min(80,n),a=n-N;
+   const e10=[];let m=j.c[0];for(let i=0;i<n;i++){m=i?m+(j.c[i]-m)*2/11:j.c[0];e10.push(m)}
+   const end=s.xb===2?n-2-(s.xbd||0):n-1,len=s.xbn||5,st=end-len+1;
+   let hi=-1e9,lo=1e9;for(let i=a;i<n;i++){hi=Math.max(hi,j.h[i]);lo=Math.min(lo,j.l[i])}
+   const W=300,H=150,bw=W/N,Y=v=>6+(hi-v)/(hi-lo)*(H-12),X=i=>(i-a+.5)*bw;
+   let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${E(s.symbol)} chart">`;
+   if(st>=a)o+=`<rect x="${X(st)-bw/2}" y="${Y(s.xbt)}" width="${len*bw}" height="${Math.max(2,Y(s.xbl)-Y(s.xbt))}" fill="#e0457b22" stroke="#e0457b" stroke-width="1"/>`;
+   for(let i=a;i<n;i++){const up=j.c[i]>=j.o[i],c=up?'#1f9d6b':'#d4483f';o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(j.h[i])}" y2="${Y(j.l[i])}" stroke="${c}" stroke-width=".8"/><rect x="${X(i)-bw*.35}" y="${Y(Math.max(j.o[i],j.c[i]))}" width="${bw*.7}" height="${Math.max(.8,Math.abs(Y(j.o[i])-Y(j.c[i])))}" fill="${c}"/>`}
+   o+=`<polyline fill="none" stroke="#e0457b" stroke-width="1.3" points="${e10.slice(a).map((v,k)=>X(a+k).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/></svg>`;return o}catch(e){return ''}}
+ async function exCards(kind){const L=pick(kind);if(!L.length)return '<p>No examples in the latest scan.</p>';
+  const parts=await Promise.all(L.map(async s=>{const svg=await mini(s);const cap=kind===2?`Broke out ${s.xbd?s.xbd+'d ago':'today'} · ${s.xbn}-session box · box high ${s.xbt} · depth ${s.xbh}% · RS ${s.rs}`:`In a box · ${s.xbn} sessions above the 10 EMA · box high ${s.xbt} · depth ${s.xbh}% · RS ${s.rs}`;return `<div class="xhx"><b>${E(s.symbol)}</b> <span class="xhs">${E(s.name||'')}</span>${svg}<small>${cap}</small></div>`}));
+  return '<div class="xhg">'+parts.join('')+'</div>'}
+ const TXT={
+  idea:`<p>Strong stocks often move in steps: a sharp run up, a short pause, then the next run. During a healthy pause the price drifts sideways but keeps closing <b>above its 10-day EMA</b>, the fastest common moving average. Buyers step in before the price can slip under it.</p><p>This strategy looks for that pause: a tight <b>box</b> of 4 to 15 sessions, right after an uptrend, and flags the day the price <b>closes above the top of the box</b>.</p><p>Two stages show up in the screen: <b>In a box</b> (still pausing, the stage before a breakout) and <b>Broke out</b> (closed above the box high in the last 3 sessions).</p>`,
+  rules:`<ol><li><b>Uptrend first.</b> When the box starts, the 10 EMA is above the 21 EMA, and the 21 EMA above the 50 EMA. The stock also closed at least <b>10% above its lowest close of the 30 sessions</b> before.</li><li><b>The box.</b> 4 to 15 sessions in a row where <b>every close is at or above that day's 10 EMA</b>. The scan takes the longest such run.</li><li><b>Tight.</b> From the highest high to the lowest low the box is <b>no deeper than 10%</b>.</li><li><b>Breakout.</b> A close above the box high within the <b>last 3 sessions</b>, and since then the stock is still above the box high and the 10 EMA. A close back under the 10 EMA cancels it.</li><li><b>Breakout volume</b> (shown, not required): the breakout day's volume against its 50-day average. 1.5× or more means stronger demand.</li></ol>`,
+  chart:`<p>Open any stock from the screen and its chart shows:</p><ul><li>a <b style="color:#e0457b">pink box</b>: the sessions the scan found, from the box high down to the lowest low;</li><li>the <b style="color:#e0457b">pink EMA 10 line</b>: every close in the box sits on or above it;</li><li>the label: how many sessions the box lasted and, after a breakout, how many days ago it happened.</li></ul><p><b>What makes a cleaner setup:</b> a shallow box (depth 3–6%), a run-up of 15%+ before it, volume drying up inside the box and expanding on the breakout, and a high RS rating (the stock already beats most of the market).</p><p><b>Warning signs:</b> a wide, loose box, closes that keep touching the 10 EMA, a breakout on light volume, or a weak market.</p>`,
+  risk:`<p>How traders commonly handle this kind of setup. Education only, not advice: your own plan and position size come first.</p><ul><li><b>Trigger:</b> many wait for a close above the box high, rather than buying inside the box.</li><li><b>Stop:</b> a common choice is just under the box low, so the risk is known before entering (box depth ≤ 10% keeps it small). Some use a close below the 10 EMA instead.</li><li><b>Size:</b> risk a fixed small share of the account per trade: position = amount you can lose ÷ (entry − stop).</li><li><b>Trailing:</b> while the stock keeps closing above the 10 EMA the trend is intact; a close below it is the usual first exit signal. Slower trends use the 21 EMA.</li><li><b>Failed breakouts</b> happen: a close back inside the box soon after the breakout is a sign to step aside.</li></ul>`,
+  set:`<ul><li><b>Show:</b> <i>Broke out or in a box</i> (both), <i>Broke out (last 3 sessions)</i>, or <i>In a box</i> (not broken out yet) to catch them before the move.</li><li><b>Box sessions ≥</b> (4–15): raise it for longer, more mature pauses.</li><li><b>Box depth ≤ %</b> (2–10): lower it for tighter boxes and smaller stop distances.</li><li><b>RS ≥</b>: keep only stocks stronger than that share of the market (80+ = leaders).</li><li><b>Turnover ≥ ₹ cr/day</b>: hide thinly traded stocks (default 1 cr).</li><li><b>Custom screen builder</b> adds your own filters (market cap, volume, patterns) on top.</li><li>The stock universe (Nifty 500, F&amp;O…) is picked at the top of the page.</li></ul>`};
+ async function show(){const c=g('xhCard'),ti=TABS[tab];let body;
+  if(ti[0]==='brk'||ti[0]==='box'){body='<p>Loading examples…</p>'}else body=TXT[ti[0]];
+  const head=`<div style="display:flex;justify-content:space-between;align-items:center"><h3>📘 10 EMA box breakout <span class="xhs">· ${tab+1} / 7 · ${ti[1]}</span></h3><button id="xhX" aria-label="Close" style="border:0;background:none;font-size:18px;color:inherit">✕</button></div><div class="xht">${TABS.map((t,i)=>`<button data-xt="${i}" class="${i===tab?'on':''}">${t[1]}</button>`).join('')}</div>`;
+  const foot=`<div class="xhf"><button data-xn="-1" ${tab?'':'disabled'}>‹ Back</button><span>A screen result is not advice.</span><button data-xn="1">${tab<6?'Next ›':'Done'}</button></div>`;
+  const intro=ti[0]==='brk'?`<p>Stocks that broke out of a 10 EMA box in the latest scan${asOf()?' (as of '+asOf()+')':''}. Shown to explain the pattern, not as recommendations.</p>`:ti[0]==='box'?`<p>Stocks pausing in a 10 EMA box, not broken out yet in the latest scan${asOf()?' (as of '+asOf()+')':''}. Shown to explain the pattern, not as recommendations.</p>`:'';
+  const draw=b=>{c.innerHTML=head+(intro||'')+'<div id="xhBody">'+b+'</div>'+foot};draw(body);
+  if(ti[0]==='brk'||ti[0]==='box'){const mine=tab,html=await exCards(ti[0]==='brk'?2:1);if(tab===mine)draw(html)}}
+ g('xhCard').onclick=e=>{const t=e.target.closest('[data-xt]'),n=e.target.closest('[data-xn]');if(e.target.id==='xhX'){g('xhBack').classList.remove('open');return}if(t){tab=+t.dataset.xt;show()}else if(n){const d=+n.dataset.xn;if(d>0&&tab===6){g('xhBack').classList.remove('open');return}tab=Math.max(0,Math.min(6,tab+d));show()}};
+ g('xhBack').onclick=e=>{if(e.target===g('xhBack'))g('xhBack').classList.remove('open')};
+ function ensureBtn(){const b=g('scBuild'),sel=g('scSel');if(!b||!sel)return;let h=g('xhHelpBtn');if(!h){h=document.createElement('button');h.id='xhHelpBtn';h.textContent='📘 Understand strategy';h.onclick=()=>{tab=0;g('xhBack').classList.add('open');show()};b.after(h)}h.style.display=sel.value==='xbox'?'':'none'}
+ setInterval(ensureBtn,600);ensureBtn();
+})();
+</script>
+
 
 </body>
 </html>
