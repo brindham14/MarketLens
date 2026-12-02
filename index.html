@@ -2212,7 +2212,7 @@ function list(){const sc=cur(),q=g('scSearch').value.toLowerCase(),se=g('scSecto
 all.forEach(s=>(by[s.sector]??=[]).push(s));SL=new Set();Object.values(by).forEach(a=>a.slice().sort((x,y)=>y.rs-x.rs).slice(0,3).forEach(s=>SL.add(s.symbol)));
 const o=g('scSector'),sectorCatalog=['Automobile and Auto Components','Capital Goods','Chemicals','Construction','Construction Materials','Consumer Durables','Consumer Services','Diversified','Fast Moving Consumer Goods','Financial Services','Forest Materials','Healthcare','Information Technology','Media Entertainment & Publication','Metals & Mining','Oil Gas & Consumable Fuels','Power','Realty','Services','Telecommunication','Textiles','Utilities'],secs=[...new Set([...sectorCatalog,...Object.keys(by).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));if(o.options.length!==secs.length+1||[...o.options].slice(1).map(x=>x.value||x.textContent).join('|')!==secs.join('|')){const v=o.value;o.innerHTML='<option value="">All sectors</option>'+secs.map(x=>`<option value="${x.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${x}</option>`).join('');o.value=secs.includes(v)?v:''}
 const custom=!sc.stage;
-let a=all.filter(s=>(!lq||s.turnover>=10)&&s.rs>=rsMin&&(!se||s.sector==se)&&(!q||(s.symbol+' '+s.name).toLowerCase().includes(q))&&sc.f(s,p)&&(!custom||(FIELDS.every(([k,,fn,le])=>f[k]==null||(le?fn(s)<=f[k]:fn(s)>=f[k]))&&CHK.every(([k])=>!f['c_'+k]||s[k])&&(!f.stage||s.stage==f.stage))));
+let a=all.filter(s=>(!lq||sc.id==='xbox'||s.turnover>=10)&&s.rs>=rsMin&&(!se||s.sector==se)&&(!q||(s.symbol+' '+s.name).toLowerCase().includes(q))&&sc.f(s,p)&&(!custom||(FIELDS.every(([k,,fn,le])=>f[k]==null||(le?fn(s)<=f[k]:fn(s)>=f[k]))&&CHK.every(([k])=>!f['c_'+k]||s[k])&&(!f.stage||s.stage==f.stage))));
 const c=D[sk]||D.rs;a.sort((x,y)=>dir*(nv(c.v(x))-nv(c.v(y)))||y.rs-x.rs);return a}
 function stageHTML(){const all=stocks.map(nz).filter(s=>STG[s.stage]),n=all.length||1,liq=all.filter(s=>s.turnover>=10),by={};
 liq.forEach(s=>(by[s.sector]??=[]).push(s));
@@ -3613,7 +3613,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 71</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 72</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
