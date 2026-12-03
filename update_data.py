@@ -30,11 +30,12 @@ try:   # ALL NSE equities
     print("NSE full list:", len(rows_), "stocks")
 except Exception as e:
     print("could not download NSE list:", e)
-TM = set()
+TM = set(); NM = {}
 try:   # sectors + the scan universe (Nifty Total Market) used for ranking
     tm = get_csv("https://nsearchives.nseindia.com/content/indices/ind_niftytotalmarket_list.csv")
     sec = {r["Symbol"].strip(): r["Industry"].strip() for _, r in tm.iterrows()}
     TM = set(sec)
+    if "Company Name" in tm.columns: NM.update({r["Symbol"].strip(): str(r["Company Name"]).strip() for _, r in tm.iterrows()})
     for r in rows_: r["sector"] = sec.get(r["symbol"], "")
     print("Nifty Total Market:", len(TM), "stocks")
     for _u in ("ind_nifty500list.csv", "ind_niftymicrocap250_list.csv"):          # Nifty 500 + Microcap 250 = the reference's scan list; add any the total-market file misses
@@ -42,6 +43,8 @@ try:   # sectors + the scan universe (Nifty Total Market) used for ranking
             _x = get_csv("https://nsearchives.nseindia.com/content/indices/" + _u); _x.columns = [c.strip() for c in _x.columns]
             _new = {r["Symbol"].strip(): r["Industry"].strip() for _, r in _x.iterrows() if r["Symbol"].strip() not in sec}
             sec.update(_new); TM |= set(_new)
+            if "Company Name" in _x.columns:
+                for _, r in _x.iterrows(): NM.setdefault(r["Symbol"].strip(), str(r["Company Name"]).strip())
             for r in rows_: r["sector"] = r["sector"] or sec.get(r["symbol"], "")
             print(_u, "added", len(_new), "stocks missing from the total-market list")
         except Exception as e:
@@ -131,9 +134,12 @@ try:
 except Exception as e:
     print("could not download F&O list:", e)
 mine = pd.read_csv("symbols.csv").fillna("") if os.path.exists("symbols.csv") else pd.DataFrame(columns=["symbol", "name", "sector"])
+for r in rows_:
+    if r["symbol"] in NM: r["name"] = NM[r["symbol"]]      # same company names as the reference (NSE index list: "Cupid Ltd.")
 d = {r["symbol"]: r for r in rows_}
 for r in mine.to_dict("records"):
-    d[str(r["symbol"]).strip().upper()] = dict(symbol=str(r["symbol"]).strip().upper(), name=r["name"], sector=r["sector"])
+    _k = str(r["symbol"]).strip().upper()
+    d[_k] = dict(symbol=_k, name=NM.get(_k) or r["name"], sector=r["sector"])
 LISTED = {r["symbol"]: r.get("ld") for r in rows_ if r.get("ld") is not None and r.get("ld") == r.get("ld")}
 meta = pd.DataFrame([{k: v for k, v in r.items() if k != "ld"} for r in d.values()])
 syms = meta["symbol"].str.strip().str.upper().tolist()
@@ -397,6 +403,24 @@ def pattern_fields(o, h, l, c, v):
             k, pr, bj = today[-1]; f["pv"] = round(pr, 2); f["pivotHeldSessions"] = int(n - 1 - k); f["breakoutToday"] = 1
         elif old:
             k, pr, bj = max(old, key=lambda q: q[2]); f["pv"] = round(pr, 2); f["pivotHeldSessions"] = int(n - 1 - bj); f["breakoutToday"] = 0
+        # Breakout tracker (fitted on the reference's 27 Nov export, ~87% of its states and 43/50 of its "broke out" rows):
+        # tk: s = basing under an uncleared swing pivot, b = broke out in the last 5 sessions, h = holding, f = failed
+        _rm = float(np.max(h[-252:])); _cl = [p for p in pvs if p[2] is not None and n - 1 - p[2] <= 60]; _un = [p for p in pvs if p[2] is None]
+        _st = None
+        if _un:
+            _top = [p for p in _un if p[1] >= _rm * 0.999]
+            _p = max(_top, key=lambda p: p[1]) if _top else max(_un, key=lambda p: p[0]); _st = ("s", _p[1], 0)
+        elif _cl:
+            _p = max(_cl, key=lambda p: p[2]); _d = n - 1 - _p[2]
+            _st = (("b" if _d <= 4 else "h") if c[-1] > _p[1] else "f", _p[1], _d)
+        if not (_st and _st[0] == "b"):
+            _rc = [p for p in _cl if n - 1 - p[2] <= 4 and c[-1] > p[1]]
+            if _rc: _p = max(_rc, key=lambda p: p[2]); _st = ("b", _p[1], n - 1 - _p[2])
+        if _st:
+            f["tk"] = _st[0]; f["tkp"] = round(float(_st[1]), 2); f["tkd"] = int(_st[2])
+            if _st[0] in ("b", "h") and n - 1 - _st[2] >= 20:
+                _i = n - 1 - _st[2]; _m = float(np.median(v[_i - 19:_i]))
+                if _m > 0: f["tkv"] = round(float(v[_i]) / _m, 1)
     # VCP: three shrinking 4-week pullbacks, last <= 8%, volume drying up, above 50 DMA, near the high
     if n > 130:
         d1, d2, d3 = (depth_in(h[a:b], l[a:b]) for a, b in ((-60, -40), (-40, -20), (-20, None)))
@@ -570,7 +594,7 @@ def swing_fields(df):
                 top, low = float(H[st:e + 1].max()), float(L[st:e + 1].min()); dep = (top - low) / top * 100
                 if dep > 10: continue
                 pre = st - 1
-                if not (e10[st] > e21[st] > e50[st]) or C[pre] / C[pre - 30:pre].min() - 1 < 0.10 - 1e-12: continue
+                if not (e10[st] > e21[st] > e50[st] * 0.999) or C[pre] / C[pre - 30:pre].min() - 1 < 0.10 - 1e-12: continue
                 if case >= 0:
                     b = e + 1
                     if not (C[b] > top) or np.any(C[b:] < e10[b:] * 1.0005 - 1e-9): continue
@@ -707,9 +731,13 @@ def flag_cup_my(h, l, c):
         if bestf: f["fl"] = 1; f["pole"], f["fD"] = round(float(bestf[0]), 1), round(float(bestf[1]), 1)
     # Cup with handle (port of the chart's indicator, calibrated to the reference); the pivot is the handle high (cpv)
     if n > 200:
-        cu = cup_handle(h[-400:], l[-400:])
+        cu = None; cq = 0
+        for q in range(0, 11):   # also a cup whose handle finished up to 10 sessions ago and whose pivot has since been cleared ("broke out lately", like the reference)
+            if n - q < 200: break
+            r_ = cup_handle(h[:n - q][-400:], l[:n - q][-400:], maxDepth=.45, maxHD=.15)
+            if r_ and (q == 0 or c[-1] > r_["rightHigh"]): cu, cq = r_, q
         if cu:
-            f["cup"] = 1; f["cupD"] = round(cu["depth"], 1); f["hD"] = round(cu["hD"], 1); f["cpv"] = round(cu["rightHigh"], 2)
+            f["cup"] = 1; f["cupD"] = round(cu["depth"], 1); f["hD"] = round(cu["hD"], 1); f["cpv"] = round(cu["rightHigh"], 2); f["cupB"] = cq
     # Multi-year breakout: closes above the highest high of the last ~3 years (older than 60 sessions)
     if n > 400:
         look = min(n - 1, 756); seg = h[-look:-60]; ci = n - look + int(np.argmax(seg)); C = float(h[ci])
@@ -1310,11 +1338,11 @@ json.dump({"dates": [d.strftime("%Y-%m-%d") for d in rc.index],
 print("done:", len(rows), "stocks,", len(themes), "themes, as of", asof)
 # which stocks sit in each Popular Scan today and in the previous run's day (for "New" tags and "Dropped since ..." lines)
 def _scan_sets(rs_):
-    def ok(x): return x.get("turnover") is None or x.get("turnover", 0) >= 10
+    def ok(x): return x.get("turnover") is None or x.get("turnover", 0) >= 1
     rules = {
-        "darvas": lambda x: x.get("dvb") == 1 and x.get("rs", 0) >= 70,
+        "darvas": lambda x: x.get("dvb") == 1 and x.get("dvh") is not None and x.get("rs", 0) >= 70,
         "inside": lambda x: x.get("dvi") == 1 and x.get("rs", 0) >= 80 and (x.get("dvh") is None or x.get("dvh") <= 15),
-        "near": lambda x: x.get("pv") is not None and x["pv"] >= x["price"] and (x["pv"] - x["price"]) / x["pv"] * 100 <= 5 and x.get("rng10") is not None and x["rng10"] <= 15 and bool(x.get("a50")) and x.get("tr", 0) >= 6 and x.get("rs", 0) >= 80,
+        "near": lambda x: x.get("rs", 0) >= 80 and x.get("rng10") is not None and x["rng10"] <= 25 and bool(x.get("a50")) and x.get("tr", 0) >= 6 and ((x.get("tk") == "s" and x["tkp"] >= x["price"] and (x["tkp"] - x["price"]) / x["tkp"] * 100 <= 7) or (x.get("tk") == "b" and x.get("tkd", 9) <= 3)),
         "vcp": lambda x: x.get("vcp") == 1 and x.get("rs", 0) >= 70,
         "cup": lambda x: x.get("cup") == 1 and x.get("rs", 0) >= 60,
         "pocket": lambda x: x.get("pp") == 1 and x.get("rs", 0) >= 70,
