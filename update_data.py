@@ -594,10 +594,10 @@ def swing_fields(df):
                 top, low = float(H[st:e + 1].max()), float(L[st:e + 1].min()); dep = (top - low) / top * 100
                 if dep > 10: continue
                 pre = st - 1
-                if not (e10[st] > e21[st] > e50[st] * 0.999) or C[pre] / C[pre - 30:pre].min() - 1 < 0.10 - 1e-12: continue
+                if not (e10[st] > e21[st] * 0.9995 and e21[st] > e50[st] * 0.999) or C[pre] / C[pre - 30:pre].min() - 1 < 0.10 - 1e-12: continue
                 if case >= 0:
                     b = e + 1
-                    if not (C[b] > top) or np.any(C[b:] < e10[b:] * 1.0005 - 1e-9): continue
+                    if not (C[b] > top) or not (C[-1] > top) or np.any(C[b:] < e10[b:] * 1.0005 - 1e-9): continue  # the stock must still be above the box top today, otherwise it is 'in a box' again
                 hit = (case, ln, dep, top, low); break
             if hit: break
         if hit:
