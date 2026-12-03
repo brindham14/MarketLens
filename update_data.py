@@ -655,8 +655,8 @@ def action_fields(df):
         ser = d["Close"].astype(float); e21 = ser.ewm(span=21, adjust=False).mean().values; e50 = ser.ewm(span=50, adjust=False).mean().values
         rng = H - L
         inside = H[-1] <= H[-2] and L[-1] >= L[-2]; nr7 = rng[-1] <= rng[-7:].min() + 1e-12
-        if C[-1] > e50[-1] and e21[-1] > e50[-1] and L[-1] <= e21[-1] * 1.02 and C[-1] >= e21[-1] * 0.985 and (inside or nr7) and H[-1] > C[-1] and (len(C) < 50 or C[-1] > C[-50:].mean()):
-            f["pb21"] = 1; f["pb21p"] = round(float(H[-1]), 2)
+        if C[-1] > e50[-1] and L[-1] <= e21[-1] * 1.022 and C[-1] >= e21[-1] * 0.985 and (inside or nr7) and H[-1] > C[-1] and (len(C) < 50 or C[-1] > C[-50:].mean()):
+            f["pb21"] = 1; f["pb21p"] = round(float(H[-1]), 2); f["pb21s"] = round(float(L[-1]), 2)
     except Exception:
         pass
     return f
