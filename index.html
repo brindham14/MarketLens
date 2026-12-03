@@ -3617,7 +3617,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 75</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 76</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
@@ -4084,9 +4084,10 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
  #swingPlus .sp-rs{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:2px 6px;color:#fff;font-weight:700;background:#3f7d59}#swingPlus .sp-note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}`;
  const open=sym=>{try{selected=sym;renderAll()}catch(e){}document.querySelector('[data-tab="workspace"]')?.click()};
  const liq=s=>s.turnover==null||s.turnover>=10;
- function actionRows(){const out=[];(window.stocks||[]).forEach(s=>{if(!liq(s)||!(s.rs>=st.rs)||!(s.asup>0))return;if(st.sector&&s.sector!==st.sector)return;
+ const liqA=s=>s.turnover==null||s.turnover>=1;
+ function actionRows(){const out=[];(window.stocks||[]).forEach(s=>{if(!liqA(s)||!(s.rs>=st.rs)||!(s.asup>0))return;if(st.sector&&s.sector!==st.sector)return;
    if(st.q&&!(`${s.symbol} ${s.name||''}`.toLowerCase().includes(st.q.toLowerCase())))return;if(s.nr!=null&&s.nr>=0&&s.nr<=st.skip)return;
-   let pv=null,kind='';if(s.pb21===1&&s.pb21p>0){pv=s.pb21p;kind='21 EMA pullback'}else if(s.pv>0&&s.price<=s.pv&&s.a50){pv=s.pv;kind='Base pivot'}
+   let pv=null,kind='';if(s.pb21===1&&s.pb21p>s.price){pv=s.pb21p;kind='21 EMA pullback'}else if(s.tk==='s'&&s.tkp>s.price&&s.a50){pv=s.tkp;kind='Base pivot'}
    if(!pv||!(pv>s.asup))return;const dist=(pv/s.price-1)*100;if(dist<0||dist>st.within)return;const risk=(pv-s.asup)/pv*100;if(risk>st.maxRisk)return;
    const per=pv-s.asup,qty=Math.floor(st.cap*1e5*(st.risk/100)/per);out.push({s,kind,pv,dist,sup:s.asup,res:pv+st.R*per,risk,qty,val:qty*pv})});out.sort((a,b)=>a.dist-b.dist);return out}
  function renderAction(){const box=document.getElementById('spAction');if(!box)return;const all=window.stocks||[];const has=all.some(s=>s.asup>0);
