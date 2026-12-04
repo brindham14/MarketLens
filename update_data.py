@@ -642,6 +642,42 @@ def swing_fields(df):
         pass
     return f
 
+def power_play_fields(df):
+    """Minervini Power Play: a big close-to-close run (the move), then a tight sideways flag. Stored for 4, 8 and 13 week move windows as
+    [move %, move sessions, flag sessions, pullback %, last-5 close range %, flag volume / move volume, holds upper half (1/0), breakout days ago (0 = still in the flag), base-before range %]."""
+    f = {}
+    try:
+        d = df[["High", "Low", "Close", "Volume"]].dropna(subset=["High", "Low", "Close"]); n = len(d)
+        if n < 140: return f
+        H, L, C = (d[k].values.astype(float) for k in ("High", "Low", "Close")); V = np.nan_to_num(d["Volume"].values.astype(float))
+        for W, key in ((20, "pw4"), (40, "pw8"), (65, "pw13")):
+            best = None
+            for q in range(0, 4):
+                n2 = n - q
+                seg0 = max(0, n2 - 41)
+                k = seg0 + int(np.argmax(H[seg0:n2]))
+                fl = n2 - k
+                if fl < 3 or k - W < 0: continue
+                if q > 0 and not (C[-1] > H[k]): continue
+                if q == 0 and C[-1] > H[k]: continue
+                j = k - W + int(np.argmin(C[k - W:k]))
+                if C[j] <= 0: continue
+                move = (C[k] / C[j] - 1) * 100
+                if move < 20: continue
+                top = float(H[k:n2].max()); low = float(L[k + 1:n2].min()); pull = (top - low) / top * 100
+                c5 = C[n2 - 5:n2]; tight = (c5.max() - c5.min()) / c5.min() * 100
+                mv = float(V[j:k + 1].mean()); vr = float(V[k + 1:n2].mean()) / mv if mv > 0 else 9
+                hold = 1 if C[n2 - 1] >= (top + low) / 2 else 0
+                base = None
+                if j - 40 >= 0:
+                    b = C[j - 40:j]; base = (b.max() - b.min()) / b.min() * 100
+                best = [round(move, 1), int(k - j), int(fl), round(pull, 1), round(tight, 1), round(vr, 2), hold, q, None if base is None else round(base, 1)]
+                break
+            if best: f[key] = best
+    except Exception:
+        pass
+    return f
+
 def action_fields(df):
     """Fields for the Swing Trade 'Tomorrow's Action List': support (10-session low), 10-day volume vs 50-day, and the 21 EMA pullback set-up (inside day or NR7 resting on the 21 EMA; pivot = the latest high)."""
     f = {}
@@ -803,7 +839,7 @@ for s, df in frames.items():
     if BAND.get(s): f["pb"] = BAND[s]
     f.update(pattern_fields(o, h, l, c, v)); f.update(flag_cup_my(h, l, c))
     f["tw"] = weekly_tight(df.Close)
-    f.update(cpr_fields(df)); f.update(entry_fields(df, f)); f.update(swing_fields(df)); f.update(action_fields(df))
+    f.update(cpr_fields(df)); f.update(entry_fields(df, f)); f.update(swing_fields(df)); f.update(action_fields(df)); f.update(power_play_fields(df))
     # trend-template pieces that do not depend on RS
     lo52, hi52 = float(np.min(l[-252:])), float(np.max(h[-252:])); ma50 = sma(c, 50)
     _ttc = [price > ma150 and price > ma200, ma150 > ma200, ma200 > ma200_prev, ma50 > ma150 and ma50 > ma200,
