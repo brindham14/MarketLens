@@ -418,6 +418,9 @@ def pattern_fields(o, h, l, c, v):
             if _rc: _p = max(_rc, key=lambda p: p[2]); _st = ("b", _p[1], n - 1 - _p[2])
         if _st:
             f["tk"] = _st[0]; f["tkp"] = round(float(_st[1]), 2); f["tkd"] = int(_st[2])
+            if _st[0] == "s" and _un:                                              # pivot shown in the Base column: the most recent swing high not yet closed above
+                _q = float(max(_un, key=lambda p: p[0])[1]); f["ppv"] = round(_q, 2)
+                if h[-1] > _q > c[-1]: f["ppsq"] = 1                                  # squat: traded above the pivot but closed back under it
             if _st[0] in ("b", "h") and n - 1 - _st[2] >= 20:
                 _i = n - 1 - _st[2]; _m = float(np.median(v[_i - 19:_i]))
                 if _m > 0: f["tkv"] = round(float(v[_i]) / _m, 1)
@@ -665,7 +668,7 @@ def power_play_fields(df):
                 move = (C[k] / C[j] - 1) * 100
                 if move < 20: continue
                 top = float(H[k:n2].max()); low = float(L[k + 1:n2].min()); pull = (top - low) / top * 100
-                c5 = C[n2 - 5:n2]; tight = (c5.max() - c5.min()) / c5.min() * 100
+                c5 = C[n2 - 5:n2]; tight = (c5.max() - c5.min()) / c5.max() * 100
                 mv = float(V[j:k + 1].mean()); vr = float(V[k + 1:n2].mean()) / mv if mv > 0 else 9
                 hold = 1 if C[n2 - 1] >= (top + low) / 2 else 0
                 base = None

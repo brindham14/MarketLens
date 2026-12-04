@@ -2122,6 +2122,14 @@ delchange:T('Above 20D (pts)',s=>deliveryPct5D(s)==null||deliveryPct20D(s)==null
 delweek:T('1W',s=>firstNum(s,['ret1w','return1W','return1Week','weekReturn','weeklyReturnPct','change1w','change_1w']),s=>{const v=firstNum(s,['ret1w','return1W','return1Week','weekReturn','weeklyReturnPct','change1w','change_1w']);return v==null?'–':sg(v)}),
 relv:T('Rel. volume',s=>s.v,s=>s.v==null?'–':(+s.v).toFixed(1)+'×')};
 function screenerBaseSummary(s){
+ const price0=firstNum(s,['price','close','lastPrice']);
+ if(s.tk&&s.tkp>0&&price0!=null){
+  const tp=(s.tk==='s'&&s.ppv>0)?s.ppv:s.tkp,pc=(price0/tp-1)*100,d=s.tkd||0;
+  if(s.tk==='s')return `<span style="color:#456f9a;font-weight:650;white-space:normal">Basing · ${Math.abs(pc).toFixed(1)}% under pivot${s.ppsq?' · <span style="color:#b8860b">squat</span>':''}</span>`;
+  if(s.tk==='b')return `<span style="color:#28744d;font-weight:650;white-space:normal">Broke out ${d?d+'d ago':'today'}${s.tkv!=null?' · '+(+s.tkv).toFixed(1)+'× vol':''}</span>`;
+  if(s.tk==='h')return `<span style="color:#28744d;font-weight:650;white-space:normal">Holding · broke out ${d}d ago · ${pc>=0?'+':''}${pc.toFixed(1)}% over pivot</span>`;
+  return `<span style="color:#a94a46;font-weight:650;white-space:normal">Failed · ${pc.toFixed(1)}% vs pivot</span>`;
+ }
  const pivot=firstNum(s,['pv','pivotPrice','pivot','breakoutPivot','recentPivot','basePivot']);
  const price=firstNum(s,['price','close','lastPrice']);
  if(!(pivot>0)||price==null)return '<span class="meta">—</span>';
@@ -3660,7 +3668,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 79</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 80</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
