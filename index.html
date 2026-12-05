@@ -3668,7 +3668,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 81</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 82</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
@@ -4306,18 +4306,31 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
   try{
    const r=await fetch('data/candles/'+sym+'.json',{cache:'force-cache'});if(!r.ok){b.style.display='none';return}
    const j=await r.json(),n=j.c.length;if(n<80){b.style.display='none';return}
-   const D={h:j.h,l:j.l,c:j.c,o:j.o,v:j.v},bs=window.__mlBasesOf(D,[2,35,15],false);
-   const cut=Math.max(0,n-252),rows=bs.filter(o=>o.j>=cut||o.forming).slice().reverse();
+   const H=j.h,L=j.l,C=j.c,R=5,cand={};
+   for(let i=R;i<n-1;i++){
+    let m=0,m2=0;for(let q=Math.max(0,i-R);q<=Math.min(n-1,i+R);q++)if(H[q]>m)m=H[q];
+    if(H[i]<m)continue;
+    for(let q=Math.max(0,i-250);q<=i;q++)if(H[q]>m2)m2=H[q];
+    if(H[i]<m2*.85)continue;
+    let k=-1;for(let q=i+1;q<n;q++)if(C[q]>H[i]){k=q;break}
+    const e=k<0?n:k;if(e-i<10)continue;
+    let lo=1e18;for(let q=i;q<e;q++)if(L[q]<lo)lo=L[q];
+    if((H[i]-lo)/H[i]<.10)continue;
+    (cand[k]=cand[k]||[]).push({i:i,j:k<0?n:k,top:H[i],bottom:lo,forming:k<0});
+   }
+   const bs=Object.values(cand).map(v=>{const ok=v.filter(x=>x.j-x.i<=75);return ok.length?ok[0]:v[v.length-1]}).sort((a,b)=>a.i-b.i);
+   const cut=Math.max(0,n-252),keep=bs.filter(o=>(o.j>=cut||o.forming)&&!bs.some(p=>p!==o&&!p.forming&&!o.forming&&Math.abs(p.j-o.j)<=3&&p.i>o.i));
+   keep.forEach((o,q)=>o.count=q+1);const rows=keep.slice().reverse();
    const avg=(i)=>{let a=Math.max(0,i-50),t=0,m=0;for(let k=a;k<i;k++){t+=j.v[k]||0;m++}return m?t/m:0};
    const html=rows.map(o=>{
     const wk=Math.max(1,Math.round((o.j-o.i)/5)),dep=Math.round((o.top-o.bottom)/o.top*100);
     let brk='–',vol='–',then='<span class="meta">Forming</span>';
     if(!o.forming&&o.j<n&&j.c[o.j]>o.top){brk=fd(j.d[o.j]);const av=avg(o.j);if(av>0)vol=(j.v[o.j]/av).toFixed(1)+'×';
-     let failed=null,mx=0;for(let k=o.j+1;k<n;k++){mx=Math.max(mx,j.c[k]/o.top-1);if(j.c[k]<=o.top*.92){failed=k;break}}
+     let failed=null,mx=0;for(let k=o.j+1;k<n;k++){mx=Math.max(mx,j.c[k]/o.top-1);let sm=0,mm=0;for(let q=Math.max(0,k-49);q<=k;q++){sm+=j.c[q];mm++}if(j.c[k]<=o.top*.92||(mm>=50&&j.c[k]<sm/mm)){failed=k;break}}
      then=failed!=null?'<span style="color:var(--red)">Failed</span> '+fd(j.d[failed]):'<span style="color:var(--green)">Holding</span> · best +'+(mx*100).toFixed(0)+'%'}
     return`<tr><td><b>B${o.count}</b></td><td>${fd(j.d[o.i])}</td><td>${wk} wk</td><td>${dep}%</td><td>${nf(o.top)}</td><td>${brk}</td><td>${vol}</td><td style="text-align:left">${then}</td></tr>`}).join('');
    b.style.display='';
-   b.innerHTML=`<h2 class="sectiontitle" style="margin:0 0 6px">Base history <span class="meta">last 12 months · newest first</span></h2>${rows.length?`<div style="overflow-x:auto"><table class="stocktable" style="width:100%;font-size:12px"><thead><tr><th style="text-align:left">Base</th><th>Started</th><th>Length</th><th>Depth</th><th>Pivot</th><th>Breakout</th><th>Volume</th><th style="text-align:left">Then</th></tr></thead><tbody>${html}</tbody></table></div><div class="meta" style="margin-top:6px">Bases follow the chart's Bases indicator. Failed = closed 8% under the pivot after the breakout. Volume = breakout-day volume against the 50-day average. For research only.</div>`:'<div class="meta">No bases found in the last 12 months.</div>'}`;
+   b.innerHTML=`<h2 class="sectiontitle" style="margin:0 0 6px">Base history <span class="meta">last 12 months · newest first</span></h2>${rows.length?`<div style="overflow-x:auto"><table class="stocktable" style="width:100%;font-size:12px"><thead><tr><th style="text-align:left">Base</th><th>Started</th><th>Length</th><th>Depth</th><th>Pivot</th><th>Breakout</th><th>Volume</th><th style="text-align:left">Then</th></tr></thead><tbody>${html}</tbody></table></div><div class="meta" style="margin-top:6px">Base = a swing high (pivot) that price later closes above. Failed = after the breakout, closed 8% under the pivot or below the 50-day average. Volume = breakout-day volume against the 50-day average. For research only.</div>`:'<div class="meta">No bases found in the last 12 months.</div>'}`;
    last=sym;
   }catch(e){console.error('basehist',e.message)}finally{busy=false}
  }
