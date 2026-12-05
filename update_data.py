@@ -1483,3 +1483,10 @@ json.dump({"asOf": asof, "lastCandle": _last.strftime("%Y-%m-%d"), "generated": 
            "benchmarkOk": bench is not None, "rsUniverse": len(uni),
            "trend": _trend, "mkt": _mkt, "liquid": sum(1 for r in rows if r.get("turnover", 0) >= 10), "scanned": pd.Timestamp.now(tz="Asia/Kolkata").strftime("%Y-%m-%d %H:%M")},
           open(f"{OUT}/meta.json", "w"), separators=(",", ":"))
+
+# Ready-made chart patterns for the AI Pattern Finder (separate file so a problem there never stops the daily update)
+try:
+    import subprocess, sys as _sys
+    subprocess.run([_sys.executable, "pattern_finder.py", OUT], check=False, timeout=900)
+except Exception as _e:
+    print("pattern_finder skipped:", _e)
