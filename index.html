@@ -517,7 +517,7 @@ svg[viewBox] path[stroke="#9a9d92"]{stroke:#9a9d92}
 .ps-row{grid-template-columns:20px minmax(0,1fr) auto auto auto!important}
 .ps-metric{font-size:11px;color:var(--muted);white-space:nowrap;text-align:right}
 </style>
-</head>
+<style>i.mlTip{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border:1px solid var(--line);border-radius:50%;font-size:10px;font-style:italic;color:var(--muted);cursor:pointer;margin:0 3px}</style></head>
 <body>
 <section id="landingPage" class="landing hidden">
   <header class="landing-nav"><div class="landing-brand">MarketLens RS</div><div class="landing-nav-actions"><button class="pillbtn" id="landingSignIn">Sign in</button><button class="primary" data-open-scanner>Open scanner</button></div></header>
@@ -3668,7 +3668,7 @@ function sync(){f.style.display=L.classList.contains('hidden')?'none':''}
 new MutationObserver(sync).observe(L,{attributes:true,attributeFilter:['class','style']});
 document.addEventListener('click',()=>setTimeout(sync,0),true);setInterval(sync,500);sync()})();
 </script>
-<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 82</div>
+<div id="mlVer" style="position:fixed;right:8px;bottom:4px;font-size:10px;color:#888;opacity:.7;z-index:3;pointer-events:none">build 84</div>
 <script>
 /* Swing Trade leaders: List / Charts toggle (charts = mini 6-month price charts of the same leaders) */
 (function(){const $=id=>document.getElementById(id);let H=null,mode='list',lastSig='';
@@ -4144,11 +4144,13 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
  function renderAction(){const box=document.getElementById('spAction');if(!box)return;const all=window.stocks||[];const has=all.some(s=>s.asup>0);
   const secs=[...new Set(all.map(s=>s.sector).filter(Boolean))].sort();const R=actionRows(),shown=R.slice(0,st.lim);
   box.innerHTML=`<h2>Tomorrow's Action List</h2><div class="meta">Strong stocks set up close to a pivot, with support at the 10-session low, the distance to that support and the quantity for your capital and risk per trade. Closest to its pivot first. Levels from end-of-day data, for planning only: not recommendations.</div>
-  <div class="sp-ctl"><label>Within % of pivot <input data-k="within" type="number" step="0.5" value="${st.within}"></label><label>Max risk % <input data-k="maxRisk" type="number" step="0.5" value="${st.maxRisk}"></label><label>Skip results within days <input data-k="skip" type="number" value="${st.skip}"></label><label>Capital (₹ lakh) <input data-k="cap" type="number" value="${st.cap}"></label><label>Risk per trade % <input data-k="risk" type="number" step="0.25" value="${st.risk}"></label><label>Resistance (R) <input data-k="R" type="number" step="0.5" value="${st.R}"></label><label>RS ≥ <input data-k="rs" type="number" value="${st.rs}"></label>
+  <div class="sp-ctl"><label>Max % of pivot <i class="mlTip" data-t="How far the close is below the pivot (the resistance high). 5 = within 5% under it, close to a breakout.">i</i> <input data-k="within" type="number" step="0.5" value="${st.within}"></label><label>Max risk % <i class="mlTip" data-t="Leave out setups whose support is more than this far below the pivot.">i</i> <input data-k="maxRisk" type="number" step="0.5" value="${st.maxRisk}"></label><label>Skip results within days <i class="mlTip" data-t="Leave out stocks with results due in this many days (0 = keep them). Results can gap a stock through any level.">i</i> <input data-k="skip" type="number" value="${st.skip}"></label><label>Capital (₹ lakh) <i class="mlTip" data-t="Your trading capital, used to work out the quantity.">i</i> <input data-k="cap" type="number" value="${st.cap}"></label><label>Risk per trade % <i class="mlTip" data-t="Share of capital you risk on one trade. Quantity = capital × this ÷ (pivot − support).">i</i> <input data-k="risk" type="number" step="0.25" value="${st.risk}"></label><label>Resistance (R) <i class="mlTip" data-t="Resistance = pivot + this many times the distance from the pivot to support.">i</i> <input data-k="R" type="number" step="0.5" value="${st.R}"></label><label>RS ≥ <i class="mlTip" data-t="RS rating 1-99: the stock's price performance ranked against all stocks (last 3 months 40%, 6, 9 and 12 months 20% each). 80 = it beat 80% of them. Higher = stronger.">i</i> <input data-k="rs" type="number" value="${st.rs}"></label>
   <select id="spSec"><option value="">All sectors</option>${secs.map(x=>`<option ${x===st.sector?'selected':''}>${E(x)}</option>`).join('')}</select><input id="spQ" type="search" placeholder="Search stock" value="${E(st.q)}"><button class="sp-btn" id="spCsv">Download CSV</button></div>
   ${!has?'<p class="sp-note"><b>Waiting for data.</b> This list fills after the next "Update stock data" run.</p>':`<div class="meta">${R.length} stocks match</div><div class="sp-sc"><table><thead><tr><th>#</th><th>Symbol</th><th>Setup</th><th>Pivot</th><th>Support</th><th>Resistance</th><th>Risk %</th><th>Qty</th><th>10-day vol vs avg</th><th>RS</th><th>Close</th></tr></thead><tbody>${shown.map((r,i)=>`<tr data-sym="${E(r.s.symbol)}"><td>${i+1}</td><td><b>${E(r.s.symbol)}</b></td><td>${r.kind}</td><td><b>${nf(r.pv)}</b><small class="up">${sg(r.dist)}</small></td><td>${nf(r.sup)}</td><td>${nf(r.res)}<small class="up">${sg((r.res/r.pv-1)*100)}</small></td><td>${r.risk.toFixed(1)}%</td><td><b>${nf(r.qty,0)}</b><small>₹${nf(r.val,0)}</small></td><td>${r.s.vx10==null?'–':r.s.vx10+'%'}</td><td><span class="sp-rs">${Math.round(r.s.rs)}</span></td><td>${nf(r.s.price)}</td></tr>`).join('')||'<tr><td colspan="11" style="text-align:center">No stocks match these settings</td></tr>'}</tbody></table></div>${R.length>shown.length?`<button class="sp-btn" id="spMore" style="margin-top:10px">Show ${Math.min(15,R.length-shown.length)} more</button>`:''}`}
   <p class="sp-note">Pivot = the latest high for a 21 EMA pullback (inside day or narrowest range of 7 days resting on the 21 EMA), or the base pivot. Quantity = capital × risk per trade ÷ (pivot − support). Resistance = pivot + R × (pivot − support). A screen result, not investment advice.</p>`;
   box.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{const v=parseFloat(i.value);if(isFinite(v)){st[i.dataset.k]=v;st.lim=10;save();renderAction()}});
+  box.querySelectorAll('i.mlTip').forEach(i=>i.onclick=e=>{e.preventDefault();e.stopPropagation();let t=document.getElementById('mlTipBox');if(!t){t=document.createElement('div');t.id='mlTipBox';t.style.cssText='position:fixed;left:12px;right:12px;bottom:18px;z-index:99999;background:#1e2b25;color:#fff;padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.4';document.body.appendChild(t)}t.textContent=i.dataset.t;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',5000)});
+
   const sc=box.querySelector('#spSec');if(sc)sc.onchange=()=>{st.sector=sc.value;st.lim=10;renderAction()};
   const q=box.querySelector('#spQ');if(q)q.onchange=()=>{st.q=q.value;st.lim=10;renderAction()};
   const mo=box.querySelector('#spMore');if(mo)mo.onclick=()=>{st.lim+=15;renderAction()};
@@ -4313,14 +4315,14 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
     for(let q=Math.max(0,i-250);q<=i;q++)if(H[q]>m2)m2=H[q];
     if(H[i]<m2*.85)continue;
     let k=-1;for(let q=i+1;q<n;q++)if(C[q]>H[i]){k=q;break}
-    const e=k<0?n:k;if(e-i<10)continue;
+    if(k<0)continue;const e=k;if(e-i<10||e-i>60)continue;
     let lo=1e18;for(let q=i;q<e;q++)if(L[q]<lo)lo=L[q];
-    if((H[i]-lo)/H[i]<.10)continue;
+    if((H[i]-lo)/H[i]<.07)continue;
     (cand[k]=cand[k]||[]).push({i:i,j:k<0?n:k,top:H[i],bottom:lo,forming:k<0});
    }
-   const bs=Object.values(cand).map(v=>{const ok=v.filter(x=>x.j-x.i<=75);return ok.length?ok[0]:v[v.length-1]}).sort((a,b)=>a.i-b.i);
+   const bs=Object.values(cand).map(v=>{return v[0]}).sort((a,b)=>a.i-b.i);
    const cut=Math.max(0,n-252),keep=bs.filter(o=>(o.j>=cut||o.forming)&&!bs.some(p=>p!==o&&!p.forming&&!o.forming&&Math.abs(p.j-o.j)<=3&&p.i>o.i));
-   keep.forEach((o,q)=>o.count=q+1);const rows=keep.slice().reverse();
+   let cn=0,pl=1e18;keep.forEach(o=>{if(o.bottom<pl)cn=0;cn++;o.count=cn;pl=o.bottom});const rows=keep.slice().reverse();
    const avg=(i)=>{let a=Math.max(0,i-50),t=0,m=0;for(let k=a;k<i;k++){t+=j.v[k]||0;m++}return m?t/m:0};
    const html=rows.map(o=>{
     const wk=Math.max(1,Math.round((o.j-o.i)/5)),dep=Math.round((o.top-o.bottom)/o.top*100);
